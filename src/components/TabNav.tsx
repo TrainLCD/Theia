@@ -16,6 +16,8 @@ export function TabNav({ view, onChangeView, counts }: TabNavProps) {
         flex: "none",
         display: "flex",
         alignItems: "stretch",
+        overflowX: "auto",
+        whiteSpace: "nowrap",
         gap: 2,
         padding: "0 14px",
         background: "#0a101d",
@@ -70,6 +72,13 @@ export function TabNav({ view, onChangeView, counts }: TabNavProps) {
         onClick={() => onChangeView("freeze")}
       >
         位置ログ欠落
+      </NavButton>
+      <NavButton
+        active={view === "magnetic"}
+        color={navColor("magnetic")}
+        onClick={() => onChangeView("magnetic")}
+      >
+        磁気・停車判定
       </NavButton>
       <div style={{ flex: 1 }} />
       <div

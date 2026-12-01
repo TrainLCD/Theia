@@ -1,4 +1,12 @@
-export type View = "network" | "map" | "line" | "engineer" | "interactions" | "battery" | "freeze";
+export type View =
+  | "network"
+  | "map"
+  | "line"
+  | "engineer"
+  | "interactions"
+  | "battery"
+  | "freeze"
+  | "magnetic";
 export type Filter = "all" | "alert" | "error" | "comm" | "fix";
 export type Comm = "ok" | "weak" | "lost";
 export type Status = "normal" | "warn" | "error";
