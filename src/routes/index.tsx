@@ -7,6 +7,7 @@ import { Header } from "#/components/Header";
 import { InteractionsView } from "#/components/InteractionsView";
 import { LineFocusView } from "#/components/LineFocusView";
 import { LiveStatusBar } from "#/components/LiveStatusBar";
+import { MagneticView } from "#/components/MagneticView";
 import { MapView } from "#/components/MapView";
 import { NetworkView } from "#/components/NetworkView";
 import { TabNav } from "#/components/TabNav";
@@ -157,6 +158,7 @@ function Home() {
           {view === "battery" && (
             <BatteryView history={thq.batteryHistory} views={views} now={now} />
           )}
+          {view === "magnetic" && <MagneticView />}
           {view === "freeze" && (
             <FreezeView
               freeze={freeze}
