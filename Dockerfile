@@ -1,8 +1,7 @@
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm AS build
 WORKDIR /app
 COPY package*.json ./
-# Git hooks are only used in a developer checkout.
-RUN npm pkg delete scripts.prepare && npm ci
+RUN npm ci
 COPY . .
 RUN npm run build
 
