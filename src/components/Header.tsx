@@ -17,21 +17,19 @@ export interface HeaderProps {
 export function Header({ kpis, clock, dateStr }: HeaderProps) {
   return (
     <header
+      className="dashboard-header"
       style={{
-        height: 62,
         flex: "none",
         display: "flex",
         alignItems: "center",
-        gap: 22,
-        padding: "0 22px",
         background: "linear-gradient(180deg,#0e1626,#0b1220)",
         borderBottom: "1px solid #1e2c44",
         zIndex: 5,
       }}
     >
       <Brand />
-      <div style={{ width: 1, height: 30, background: "#1e2c44" }} />
-      <div style={{ display: "flex", gap: 26, alignItems: "center" }}>
+      <div className="wide-only" style={{ width: 1, height: 30, background: "#1e2c44" }} />
+      <div className="header-metrics">
         <KpiBlock label="動作中 / 全端末">
           <span className="font-mono" style={{ color: "#22c55e", fontSize: 19, fontWeight: 600 }}>
             {kpis.running}
@@ -73,7 +71,7 @@ export function Header({ kpis, clock, dateStr }: HeaderProps) {
           </span>
         </KpiBlock>
       </div>
-      <div style={{ flex: 1 }} />
+      <div className="wide-only" style={{ flex: 1 }} />
       <LiveIndicator />
       <div style={{ textAlign: "right", lineHeight: 1.15 }}>
         <div
@@ -90,7 +88,7 @@ export function Header({ kpis, clock, dateStr }: HeaderProps) {
 
 function Brand() {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+    <div className="brand" style={{ display: "flex", alignItems: "center", gap: 12 }}>
       <div
         style={{
           width: 36,
@@ -129,8 +127,8 @@ function Brand() {
 function LiveIndicator() {
   return (
     <div
+      className="header-live"
       style={{
-        display: "flex",
         alignItems: "center",
         gap: 7,
         padding: "5px 11px",
@@ -157,7 +155,7 @@ function LiveIndicator() {
 
 function KpiBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div style={{ lineHeight: 1.1 }}>
+    <div className="header-metric" style={{ lineHeight: 1.1 }}>
       <div style={{ fontSize: 10, color: "#6b7d9c", letterSpacing: ".08em" }}>{label}</div>
       <div>{children}</div>
     </div>

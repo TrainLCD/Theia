@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import type {
   FormattedAlert,
@@ -27,13 +28,14 @@ export interface NetworkViewProps {
   alerts: FormattedAlert[];
   /** ログ本文ごとのトリアージ判定。後追いで届くので、無いアラートは時刻順のまま出す。 */
   triage: Map<string, TriageJudgement>;
-  onSelectTrain: (id: string) => void;
+  onSelectTrain: (id: string | null) => void;
 }
 
 export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: NetworkViewProps) {
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex" }}>
+    <div className="split-view network-view">
       <div
+        className="device-list"
         style={{
           flex: 1,
           minWidth: 0,
@@ -49,7 +51,7 @@ export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: N
           <div style={{ fontSize: 12, fontWeight: 600, color: "#8597b3", letterSpacing: ".14em" }}>
             端末一覧
           </div>
-          <div className="font-mono" style={{ fontSize: 10.5, color: "#51617a" }}>
+          <div className="font-mono wide-only" style={{ fontSize: 10.5, color: "#51617a" }}>
             クリックで端末を選択
           </div>
         </div>
@@ -66,8 +68,8 @@ export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: N
       </div>
 
       <aside
+        className="network-sidebar"
         style={{
-          width: 372,
           flex: "none",
           borderLeft: "1px solid #1e2c44",
           background: "#0a101d",
@@ -75,7 +77,10 @@ export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: N
           flexDirection: "column",
         }}
       >
-        <div style={{ flex: "none", borderBottom: "1px solid #1e2c44", padding: 16 }}>
+        <div
+          className="wide-only"
+          style={{ flex: "none", borderBottom: "1px solid #1e2c44", padding: 16 }}
+        >
           <div
             style={{
               fontSize: 12,
@@ -122,7 +127,7 @@ function LineStrip({
   ln: LineView;
   sel: TrainView | null;
   triage: Map<string, TriageJudgement>;
-  onSelectTrain: (id: string) => void;
+  onSelectTrain: (id: string | null) => void;
 }) {
   const [hoverStationId, setHoverStationId] = useState<number | null>(null);
   const hoveredStation = ln.stations.find((s) => s.id === hoverStationId) ?? null;
@@ -139,7 +144,10 @@ function LineStrip({
         position: "relative",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+      <div
+        className="line-heading"
+        style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}
+      >
         <span
           style={{
             width: 11,
@@ -172,112 +180,143 @@ function LineStrip({
         )}
         <TriageSummaryBadge summary={summary} />
       </div>
-      {ln.stations.length > 0 ? (
-        <div style={{ position: "relative", height: 46, margin: "0 6px 28px" }}>
-          <div
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: "50%",
-              height: 4,
-              transform: "translateY(-50%)",
-              borderRadius: 2,
-              backgroundImage: `repeating-linear-gradient(90deg, ${ln.meta.color} 0 11px, transparent 11px 22px)`,
-              backgroundSize: "22px 100%",
-              opacity: 0.3,
-              animation: "dashmove 1.1s linear infinite",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: "50%",
-              height: 1,
-              transform: "translateY(-50%)",
-              background: ln.meta.color,
-              opacity: 0.25,
-            }}
-          />
-          {ln.stations.map((st) => {
-            const hovered = hoverStationId === st.id;
-            return (
-              <div
-                key={st.id}
-                onMouseEnter={() => setHoverStationId(st.id)}
-                onMouseLeave={() => setHoverStationId((cur) => (cur === st.id ? null : cur))}
-                style={{
-                  position: "absolute",
-                  top: "50%",
-                  left: `${st.leftPct}%`,
-                  transform: "translate(-50%,-50%)",
-                  padding: 4,
-                  cursor: "help",
-                  zIndex: hovered ? 4 : 1,
-                }}
+      <div className="mobile-devices">
+        {ln.devices.map((tr) => {
+          const expanded = sel?.id === tr.id;
+          return (
+            <div key={tr.id}>
+              <button
+                type="button"
+                className="device-toggle"
+                aria-expanded={expanded}
+                onClick={() => onSelectTrain(expanded ? null : tr.id)}
               >
+                <span className="device-identity">
+                  <strong>{tr.no}</strong>
+                  <span>
+                    <span style={{ color: tr.statusColor }}>{tr.statusLabel}</span>
+                    {tr.nextStation !== "—" && <> · {tr.nextStation}</>}
+                  </span>
+                </span>
+                <span className="device-speed">
+                  {tr.speed} <small>km/h</small>
+                </span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              {expanded && <SelectedDevicePanel sel={tr} />}
+            </div>
+          );
+        })}
+      </div>
+      <div className="wide-only">
+        {" "}
+        {ln.stations.length > 0 ? (
+          <div style={{ position: "relative", height: 46, margin: "0 6px 28px" }}>
+            <div
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: "50%",
+                height: 4,
+                transform: "translateY(-50%)",
+                borderRadius: 2,
+                backgroundImage: `repeating-linear-gradient(90deg, ${ln.meta.color} 0 11px, transparent 11px 22px)`,
+                backgroundSize: "22px 100%",
+                opacity: 0.3,
+                animation: "dashmove 1.1s linear infinite",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: "50%",
+                height: 1,
+                transform: "translateY(-50%)",
+                background: ln.meta.color,
+                opacity: 0.25,
+              }}
+            />
+            {ln.stations.map((st) => {
+              const hovered = hoverStationId === st.id;
+              return (
                 <div
-                  style={{
-                    width: hovered ? 11 : 8,
-                    height: hovered ? 11 : 8,
-                    borderRadius: "50%",
-                    background: "#0b1220",
-                    border: `2px solid ${hovered ? "#cdd8e8" : "#3a4d6e"}`,
-                    transition: "width .12s, height .12s, border-color .12s",
-                  }}
-                />
-                <div
+                  key={st.id}
+                  onMouseEnter={() => setHoverStationId(st.id)}
+                  onMouseLeave={() => setHoverStationId((cur) => (cur === st.id ? null : cur))}
                   style={{
                     position: "absolute",
-                    top: "100%",
-                    left: "50%",
-                    transform: "translateX(-50%) rotate(-32deg)",
-                    transformOrigin: "top left",
-                    whiteSpace: "nowrap",
-                    fontSize: 9.5,
-                    color: "#8597b3",
-                    fontWeight: 500,
-                    marginTop: 4,
-                    pointerEvents: "none",
+                    top: "50%",
+                    left: `${st.leftPct}%`,
+                    transform: "translate(-50%,-50%)",
+                    padding: 4,
+                    cursor: "help",
+                    zIndex: hovered ? 4 : 1,
                   }}
                 >
-                  {st.name}
+                  <div
+                    style={{
+                      width: hovered ? 11 : 8,
+                      height: hovered ? 11 : 8,
+                      borderRadius: "50%",
+                      background: "#0b1220",
+                      border: `2px solid ${hovered ? "#cdd8e8" : "#3a4d6e"}`,
+                      transition: "width .12s, height .12s, border-color .12s",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "100%",
+                      left: "50%",
+                      transform: "translateX(-50%) rotate(-32deg)",
+                      transformOrigin: "top left",
+                      whiteSpace: "nowrap",
+                      fontSize: 9.5,
+                      color: "#8597b3",
+                      fontWeight: 500,
+                      marginTop: 4,
+                      pointerEvents: "none",
+                    }}
+                  >
+                    {st.name}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-          {ln.devices.map((tr) => (
-            <PositionedDeviceChip
-              key={tr.id}
-              tr={tr}
-              selected={sel?.id === tr.id}
-              onClick={() => onSelectTrain(tr.id)}
-            />
-          ))}
-          {hoveredStation && <StationTooltip st={hoveredStation} line={ln.meta} />}
-        </div>
-      ) : (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 8,
-            alignItems: "center",
-            paddingTop: 4,
-          }}
-        >
-          {ln.devices.map((tr) => (
-            <DeviceChip
-              key={tr.id}
-              tr={tr}
-              selected={sel?.id === tr.id}
-              onClick={() => onSelectTrain(tr.id)}
-            />
-          ))}
-        </div>
-      )}
+              );
+            })}
+            {ln.devices.map((tr) => (
+              <PositionedDeviceChip
+                key={tr.id}
+                tr={tr}
+                selected={sel?.id === tr.id}
+                onClick={() => onSelectTrain(tr.id)}
+              />
+            ))}
+            {hoveredStation && <StationTooltip st={hoveredStation} line={ln.meta} />}
+          </div>
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 8,
+              alignItems: "center",
+              paddingTop: 4,
+            }}
+          >
+            {ln.devices.map((tr) => (
+              <DeviceChip
+                key={tr.id}
+                tr={tr}
+                selected={sel?.id === tr.id}
+                onClick={() => onSelectTrain(tr.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -515,6 +554,7 @@ function DeviceChip({
 function SelectedDevicePanel({ sel }: { sel: TrainView }) {
   return (
     <div
+      className="device-detail"
       style={{ background: "#0c1322", border: "1px solid #22324f", borderRadius: 11, padding: 15 }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 14 }}>
@@ -825,8 +865,8 @@ function AlertItem({ a, judgement }: { a: FormattedAlert; judgement?: TriageJudg
           </span>
         </div>
         <div
+          className="alert-message"
           style={{
-            fontSize: 11.5,
             color: "#aeb9cc",
             marginTop: 3,
             overflowWrap: "anywhere",

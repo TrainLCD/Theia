@@ -159,6 +159,7 @@ function LineMap({
   );
   return (
     <div
+      className="line-diagram"
       style={{
         background: "#0b1220",
         border: "1px solid #1a2740",
@@ -167,7 +168,10 @@ function LineMap({
         position: "relative",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 34 }}>
+      <div
+        className="line-heading"
+        style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 34 }}
+      >
         <span
           style={{
             width: 13,
@@ -185,40 +189,52 @@ function LineMap({
         <TriageSummaryBadge summary={summary} />
       </div>
       {hasStations ? (
-        <div style={{ position: "relative", height: 46, margin: "0 14px 40px" }}>
+        <div className="station-scroll" tabIndex={0} role="region" aria-label="駅と端末の位置">
           <div
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: "50%",
-              height: 6,
-              transform: "translateY(-50%)",
-              borderRadius: 3,
-              backgroundImage: `repeating-linear-gradient(90deg, ${activeLine.meta.color} 0 11px, transparent 11px 22px)`,
-              backgroundSize: "22px 100%",
-              opacity: 0.34,
-              animation: "dashmove 1.1s linear infinite",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: "50%",
-              height: 2,
-              transform: "translateY(-50%)",
-              background: activeLine.meta.color,
-              opacity: 0.3,
-            }}
-          />
-          {activeLine.stations.map((st) => (
-            <StationMarker key={st.id} name={st.name} leftPct={st.leftPct} />
-          ))}
-          {activeLine.devices.map((tr) => (
-            <TrainBadge key={tr.id} tr={tr} onClick={() => onSelectTrain(tr.id)} />
-          ))}
+            className="station-track"
+            style={
+              {
+                position: "relative",
+                height: 46,
+                margin: "0 14px 40px",
+                "--track-width": Math.max(1, activeLine.stations.length - 1) * 92 + "px",
+              } as React.CSSProperties
+            }
+          >
+            <div
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: "50%",
+                height: 6,
+                transform: "translateY(-50%)",
+                borderRadius: 3,
+                backgroundImage: `repeating-linear-gradient(90deg, ${activeLine.meta.color} 0 11px, transparent 11px 22px)`,
+                backgroundSize: "22px 100%",
+                opacity: 0.34,
+                animation: "dashmove 1.1s linear infinite",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: "50%",
+                height: 2,
+                transform: "translateY(-50%)",
+                background: activeLine.meta.color,
+                opacity: 0.3,
+              }}
+            />
+            {activeLine.stations.map((st) => (
+              <StationMarker key={st.id} name={st.name} leftPct={st.leftPct} />
+            ))}
+            {activeLine.devices.map((tr) => (
+              <TrainBadge key={tr.id} tr={tr} onClick={() => onSelectTrain(tr.id)} />
+            ))}
+          </div>
         </div>
       ) : (
         <div style={{ color: "#51617a", fontSize: 11, padding: "12px 0 18px" }}>

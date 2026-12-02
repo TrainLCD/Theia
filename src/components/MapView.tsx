@@ -59,10 +59,10 @@ export function MapView({ data, sel, onSelectTrain }: MapViewProps) {
 
   return (
     <div
+      className="map-view"
       style={{
         position: "absolute",
         inset: 0,
-        overflow: "hidden",
         background: "radial-gradient(1400px 800px at 50% 18%, #0c1626, #070a10)",
       }}
     >
@@ -74,8 +74,8 @@ export function MapView({ data, sel, onSelectTrain }: MapViewProps) {
         onSelectTrain={onSelectTrain}
         hiddenLineIds={hiddenLineIds}
       />
-      <Legend lines={data.lines} hiddenLineIds={hiddenLineIds} onToggleLine={toggleLine} />
       {sel && <SelectedCard sel={sel} />}
+      <Legend lines={data.lines} hiddenLineIds={hiddenLineIds} onToggleLine={toggleLine} />
       {data.lines.length === 0 && <Empty />}
     </div>
   );
@@ -98,12 +98,12 @@ function GridBackground() {
 
 function TopLeftLabel() {
   return (
-    <div style={{ position: "absolute", top: 20, left: 24, zIndex: 4 }}>
+    <div className="map-heading">
       <div style={{ fontSize: 12, fontWeight: 600, color: "#8597b3", letterSpacing: ".14em" }}>
         路線マップ — 全路線
       </div>
       <div className="font-mono" style={{ fontSize: 10.5, color: "#51617a", marginTop: 3 }}>
-        ▶ 進行方向 · クリックで端末を選択
+        ▶ 進行方向 · 端末を選択
       </div>
     </div>
   );
@@ -162,8 +162,9 @@ function Canvas({
     applyZoom(mx, my, factor);
   };
 
-  const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    suppressClickRef.current = false;
     dragRef.current = {
       active: true,
       startX: e.clientX,
@@ -174,9 +175,9 @@ function Canvas({
   };
 
   useEffect(() => {
-    const onMove = (e: MouseEvent) => {
+    const onMove = (e: PointerEvent) => {
       const d = dragRef.current;
-      if (!d.active) return;
+      if (!d.active || !e.isPrimary) return;
       const dx = e.clientX - d.startX;
       const dy = e.clientY - d.startY;
       if (!d.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
@@ -195,7 +196,8 @@ function Canvas({
         ),
       );
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      if (!e.isPrimary) return;
       if (dragRef.current.moved) {
         suppressClickRef.current = true;
       }
@@ -203,11 +205,13 @@ function Canvas({
       dragRef.current.moved = false;
       setGrabbing(false);
     };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
     return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
     };
   }, []);
 
@@ -240,13 +244,12 @@ function Canvas({
 
   return (
     <div
+      className="map-canvas"
       ref={containerRef}
       onWheel={onWheel}
-      onMouseDown={onMouseDown}
+      onPointerDown={onPointerDown}
       onClickCapture={onClickCapture}
       style={{
-        position: "absolute",
-        inset: "54px 28px 28px 28px",
         cursor,
         userSelect: "none",
       }}
@@ -481,10 +484,8 @@ function Legend({
   if (lines.length === 0) return null;
   return (
     <div
+      className="map-legend"
       style={{
-        position: "absolute",
-        top: 20,
-        right: 24,
         zIndex: 4,
         background: "rgba(10,16,29,.82)",
         border: "1px solid #1e2c44",
@@ -498,7 +499,7 @@ function Legend({
       <div style={{ fontSize: 10, color: "#6b7d9c", letterSpacing: ".1em", marginBottom: 3 }}>
         路線
       </div>
-      <div style={{ fontSize: 9, color: "#51617a", marginBottom: 9 }}>クリックで表示 / 非表示</div>
+      <div style={{ fontSize: 9, color: "#51617a", marginBottom: 9 }}>路線を選んで表示を切替</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {lines.map((ln) => (
           <LegendRow
@@ -589,12 +590,9 @@ function LegendRow({
 function SelectedCard({ sel }: { sel: TrainView }) {
   return (
     <div
+      className="map-detail"
       style={{
-        position: "absolute",
-        bottom: 24,
-        left: 24,
         zIndex: 4,
-        width: 330,
         background: "rgba(12,19,34,.9)",
         border: "1px solid #22324f",
         borderRadius: 12,

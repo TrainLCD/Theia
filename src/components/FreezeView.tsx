@@ -143,6 +143,7 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
 
   return (
     <div
+      className="freeze-view"
       style={{
         position: "absolute",
         inset: 0,
@@ -150,7 +151,6 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
         flexDirection: "column",
         padding: "16px 18px",
         gap: 11,
-        overflow: "hidden",
         background: "radial-gradient(1200px 600px at 30% -10%, #0d1729, #080b12)",
       }}
     >
@@ -280,7 +280,7 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
         </div>
       )}
 
-      <div style={{ flex: "none", display: "flex", gap: 11 }}>
+      <div className="freeze-metrics" style={{ flex: "none", gap: 11 }}>
         <StatTile
           label="欠落件数"
           value={String(totalFreezes)}
@@ -299,7 +299,7 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
         <StatTile label="集計グループ" value={String(freeze.summary.length)} />
       </div>
 
-      <div style={{ flex: "none", display: "flex", gap: 4 }}>
+      <div className="freeze-tabs" style={{ flex: "none", display: "flex", gap: 4 }}>
         {PANES.map((p) => (
           <button
             key={p.key}
@@ -405,7 +405,12 @@ function Card({
           {hiddenCount > 0 && ` (欠落なし ${hiddenCount} 件を非表示)`}
         </span>
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+      <div
+        role="region"
+        aria-label={title}
+        tabIndex={0}
+        style={{ flex: 1, minHeight: 0, overflow: "auto" }}
+      >
         <div style={{ minWidth: 860 }}>
           <div
             style={{
@@ -724,7 +729,7 @@ function PresetGroup({
   onSelect: (value: number) => void;
 }) {
   return (
-    <div style={{ display: "flex", gap: 4 }}>
+    <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
       {options.map((o) => {
         const active = value === o.value;
         return (

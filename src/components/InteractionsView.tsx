@@ -99,6 +99,7 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
 
   return (
     <div
+      className="interactions-view"
       style={{
         position: "absolute",
         inset: 0,
@@ -158,7 +159,7 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
         <StatTile label="端末数" value={devCount} />
       </div>
 
-      <div style={{ display: "flex", gap: 11, alignItems: "stretch" }}>
+      <div className="rank-cards" style={{ display: "flex", gap: 11, alignItems: "stretch" }}>
         <RankCard
           title="イベント別件数"
           ranks={eventRanks}
@@ -202,100 +203,104 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
               : `${filtered.length} 件`}
           </span>
         </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "76px minmax(90px,1fr) minmax(120px,1.2fr) minmax(160px,2fr) minmax(140px,1.2fr)",
-            fontSize: 10,
-            fontWeight: 600,
-            color: AXIS_INK,
-            letterSpacing: ".1em",
-            borderBottom: "1px solid #1e2c44",
-          }}
-        >
-          {["時刻", "端末", "イベント", "プロパティ", "機種"].map((h) => (
-            <div key={h} style={{ padding: "7px 12px" }}>
-              {h}
-            </div>
-          ))}
-        </div>
-        {filtered.length === 0 && (
-          <div style={{ padding: "16px 14px", fontSize: 11.5, color: AXIS_INK }}>
-            {interactions.length === 0 ? "操作イベントなし" : "該当イベントなし"}
-          </div>
-        )}
-        {filtered.slice(0, MAX_FEED_ROWS).map((e) => (
-          <div
-            key={e.id}
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "76px minmax(90px,1fr) minmax(120px,1.2fr) minmax(160px,2fr) minmax(140px,1.2fr)",
-              fontSize: 11.5,
-              borderBottom: "1px solid #131d31",
-              alignItems: "center",
-            }}
-          >
-            <div className="font-mono" style={{ padding: "7px 12px", color: SECONDARY_INK }}>
-              {fmtHms(e.timestamp)}
-            </div>
+        <div className="table-scroll" role="region" aria-label="イベントフィード" tabIndex={0}>
+          <div style={{ minWidth: 640 }}>
             <div
-              className="font-mono"
               style={{
-                padding: "7px 12px",
-                color: e.device ? PRIMARY_INK : AXIS_INK,
+                display: "grid",
+                gridTemplateColumns:
+                  "76px minmax(90px,1fr) minmax(120px,1.2fr) minmax(160px,2fr) minmax(140px,1.2fr)",
+                fontSize: 10,
                 fontWeight: 600,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {e.device ?? ANON}
-            </div>
-            <div
-              className="font-mono"
-              style={{
-                padding: "7px 12px",
-                color: "#cdd8e8",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {e.event_name}
-            </div>
-            <div
-              className="font-mono"
-              title={e.properties ? JSON.stringify(e.properties) : undefined}
-              style={{
-                padding: "7px 12px",
-                color: SECONDARY_INK,
-                fontSize: 10.5,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {fmtProps(e.properties)}
-            </div>
-            <div
-              className="font-mono"
-              style={{
-                padding: "7px 12px",
                 color: AXIS_INK,
-                fontSize: 10.5,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
+                letterSpacing: ".1em",
+                borderBottom: "1px solid #1e2c44",
               }}
             >
-              {[e.platform, e.channel, e.app_version ? `v${e.app_version}` : null]
-                .filter(Boolean)
-                .join(" · ") || "—"}
+              {["時刻", "端末", "イベント", "プロパティ", "機種"].map((h) => (
+                <div key={h} style={{ padding: "7px 12px" }}>
+                  {h}
+                </div>
+              ))}
             </div>
+            {filtered.length === 0 && (
+              <div style={{ padding: "16px 14px", fontSize: 11.5, color: AXIS_INK }}>
+                {interactions.length === 0 ? "操作イベントなし" : "該当イベントなし"}
+              </div>
+            )}
+            {filtered.slice(0, MAX_FEED_ROWS).map((e) => (
+              <div
+                key={e.id}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns:
+                    "76px minmax(90px,1fr) minmax(120px,1.2fr) minmax(160px,2fr) minmax(140px,1.2fr)",
+                  fontSize: 11.5,
+                  borderBottom: "1px solid #131d31",
+                  alignItems: "center",
+                }}
+              >
+                <div className="font-mono" style={{ padding: "7px 12px", color: SECONDARY_INK }}>
+                  {fmtHms(e.timestamp)}
+                </div>
+                <div
+                  className="font-mono"
+                  style={{
+                    padding: "7px 12px",
+                    color: e.device ? PRIMARY_INK : AXIS_INK,
+                    fontWeight: 600,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {e.device ?? ANON}
+                </div>
+                <div
+                  className="font-mono"
+                  style={{
+                    padding: "7px 12px",
+                    color: "#cdd8e8",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {e.event_name}
+                </div>
+                <div
+                  className="font-mono"
+                  title={e.properties ? JSON.stringify(e.properties) : undefined}
+                  style={{
+                    padding: "7px 12px",
+                    color: SECONDARY_INK,
+                    fontSize: 10.5,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {fmtProps(e.properties)}
+                </div>
+                <div
+                  className="font-mono"
+                  style={{
+                    padding: "7px 12px",
+                    color: AXIS_INK,
+                    fontSize: 10.5,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {[e.platform, e.channel, e.app_version ? `v${e.app_version}` : null]
+                    .filter(Boolean)
+                    .join(" · ") || "—"}
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
     </div>
   );
