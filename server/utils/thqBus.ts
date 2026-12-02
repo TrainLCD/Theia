@@ -10,6 +10,16 @@ let ws: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempts = 0;
 let warnedMissingToken = false;
+let shuttingDown = false;
+
+function stopUpstream() {
+  shuttingDown = true;
+  if (reconnectTimer) clearTimeout(reconnectTimer);
+  ws?.close();
+}
+
+process.once("SIGTERM", stopUpstream);
+process.once("SIGINT", stopUpstream);
 
 const THQ_URL = process.env.THQ_WS_URL ?? "wss://thq.trainlcd.app/ws";
 const THQ_SUBSCRIBE_DEVICE = process.env.THQ_SUBSCRIBE_DEVICE ?? "theia";
@@ -66,7 +76,7 @@ function maybeAnnounceLine(lineId: number) {
 }
 
 function connect() {
-  if (ws) return;
+  if (ws || shuttingDown) return;
   if (!THQ_OBSERVER_TOKEN && !warnedMissingToken) {
     warnedMissingToken = true;
     console.warn(
@@ -121,7 +131,7 @@ function connect() {
 }
 
 function scheduleReconnect() {
-  if (reconnectTimer) return;
+  if (reconnectTimer || shuttingDown) return;
   // No retry cap: this proxy is the app's only upstream link, so it must keep
   // trying; the exponential backoff tops out at RECONNECT_MAX_MS.
   const delay = Math.min(RECONNECT_BASE_MS * 2 ** reconnectAttempts, RECONNECT_MAX_MS);
