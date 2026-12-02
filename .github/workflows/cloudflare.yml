@@ -1,0 +1,67 @@
+name: Theia on Cloudflare
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm ci --prefix deploy/cloudflare
+      - run: npm exec --prefix deploy/cloudflare -- wrangler deploy --config deploy/cloudflare/wrangler.jsonc --dry-run
+      - run: |
+          docker build -t theia-test .
+          docker run -d --name theia-test -p 127.0.0.1:3000:3000 -e AUTH_USERNAME=test -e AUTH_PASSWORD=ci-only theia-test
+          curl -sS --retry 15 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:3000/
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)" = 401
+          test "$(curl -s -u test:ci-only -o /dev/null -w '%{http_code}' http://localhost:3000/)" = 200
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    concurrency: theia-cloudflare-production
+    defaults:
+      run:
+        working-directory: deploy/cloudflare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Deploy Theia
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AUTH_USERNAME: ${{ secrets.AUTH_USERNAME }}
+          AUTH_PASSWORD: ${{ secrets.AUTH_PASSWORD }}
+          THQ_OBSERVER_TOKEN: ${{ secrets.THQ_OBSERVER_TOKEN || secrets.THQ_OBSERVER_AUTH_TOKEN }}
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+        run: |
+          set -eu
+          : "${CLOUDFLARE_API_TOKEN:?Missing CLOUDFLARE_API_TOKEN}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing CLOUDFLARE_ACCOUNT_ID}"
+          : "${AUTH_USERNAME:?Missing AUTH_USERNAME}"
+          : "${AUTH_PASSWORD:?Missing AUTH_PASSWORD}"
+          : "${THQ_OBSERVER_TOKEN:?Missing THQ_OBSERVER_TOKEN}"
+          secrets_file=$(mktemp)
+          trap 'rm -f "$secrets_file"' EXIT
+          node --input-type=module - "$secrets_file" <<'JS'
+          import { writeFileSync } from "node:fs";
+          const keys = ["AUTH_USERNAME", "AUTH_PASSWORD", "THQ_OBSERVER_TOKEN", "TYPESAFE_API_KEY"];
+          const values = keys.filter(key => process.env[key]).map(key => [key, process.env[key]]);
+          writeFileSync(process.argv[2], JSON.stringify(Object.fromEntries(values)));
+          JS
+          npm run deploy -- --secrets-file "$secrets_file"

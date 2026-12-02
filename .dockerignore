@@ -1,0 +1,9 @@
+.git
+.env*
+.dev.vars*
+**/node_modules
+.output
+.tanstack
+.nitro
+.wrangler
+deploy
