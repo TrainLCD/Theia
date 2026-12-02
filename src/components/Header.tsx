@@ -17,21 +17,17 @@ export interface HeaderProps {
 export function Header({ kpis, clock, dateStr }: HeaderProps) {
   return (
     <header
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 whitespace-nowrap lg:h-[62px] lg:flex-nowrap lg:gap-[22px] lg:px-[22px] lg:py-0"
       style={{
-        height: 62,
         flex: "none",
-        display: "flex",
-        alignItems: "center",
-        gap: 22,
-        padding: "0 22px",
         background: "linear-gradient(180deg,#0e1626,#0b1220)",
         borderBottom: "1px solid #1e2c44",
         zIndex: 5,
       }}
     >
       <Brand />
-      <div style={{ width: 1, height: 30, background: "#1e2c44" }} />
-      <div style={{ display: "flex", gap: 26, alignItems: "center" }}>
+      <div className="hidden lg:block" style={{ width: 1, height: 30, background: "#1e2c44" }} />
+      <div className="order-last flex w-full items-center gap-4 overflow-x-auto pb-1 lg:order-none lg:w-auto lg:gap-[26px] lg:pb-0">
         <KpiBlock label="動作中 / 全端末">
           <span className="font-mono" style={{ color: "#22c55e", fontSize: 19, fontWeight: 600 }}>
             {kpis.running}
@@ -75,7 +71,7 @@ export function Header({ kpis, clock, dateStr }: HeaderProps) {
       </div>
       <div style={{ flex: 1 }} />
       <LiveIndicator />
-      <div style={{ textAlign: "right", lineHeight: 1.15 }}>
+      <div className="max-sm:hidden" style={{ textAlign: "right", lineHeight: 1.15 }}>
         <div
           className="font-mono"
           style={{ fontSize: 21, fontWeight: 600, letterSpacing: ".04em" }}

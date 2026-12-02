@@ -143,6 +143,7 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
 
   return (
     <div
+      className="overflow-y-auto md:overflow-hidden"
       style={{
         position: "absolute",
         inset: 0,
@@ -150,7 +151,6 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
         flexDirection: "column",
         padding: "16px 18px",
         gap: 11,
-        overflow: "hidden",
         background: "radial-gradient(1200px 600px at 30% -10%, #0d1729, #080b12)",
       }}
     >
@@ -280,7 +280,7 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
         </div>
       )}
 
-      <div style={{ flex: "none", display: "flex", gap: 11 }}>
+      <div className="grid grid-cols-2 md:flex" style={{ flex: "none", gap: 11 }}>
         <StatTile
           label="欠落件数"
           value={String(totalFreezes)}
@@ -299,7 +299,7 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
         <StatTile label="集計グループ" value={String(freeze.summary.length)} />
       </div>
 
-      <div style={{ flex: "none", display: "flex", gap: 4 }}>
+      <div className="flex-wrap" style={{ flex: "none", display: "flex", gap: 4 }}>
         {PANES.map((p) => (
           <button
             key={p.key}
@@ -372,10 +372,10 @@ function Card({
 }) {
   return (
     <div
+      className="flex-[1_0_12rem] md:flex-1"
       style={{
         // 残りの高さいっぱいまで伸ばし、行の縦スクロールはこのカードの中だけで
         // 起こす。こうするとフィルタと集計タイルが常に見えたままになる。
-        flex: 1,
         minHeight: 0,
         display: "flex",
         flexDirection: "column",

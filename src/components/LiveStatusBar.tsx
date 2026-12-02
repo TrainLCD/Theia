@@ -27,6 +27,7 @@ export function LiveStatusBar({ url, socket }: LiveStatusBarProps) {
 
   return (
     <div
+      className="whitespace-nowrap"
       style={{
         height: 26,
         flex: "none",
@@ -52,7 +53,7 @@ export function LiveStatusBar({ url, socket }: LiveStatusBarProps) {
         />
         <span style={{ fontWeight: 600, color, letterSpacing: ".08em" }}>THQ · {label}</span>
       </div>
-      <span className="font-mono" style={{ fontSize: 10.5, color: "#51617a" }}>
+      <span className="font-mono max-md:hidden" style={{ fontSize: 10.5, color: "#51617a" }}>
         {url}
       </span>
       <span style={{ width: 1, height: 14, background: "#1e2c44" }} />

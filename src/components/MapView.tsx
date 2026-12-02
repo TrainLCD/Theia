@@ -491,7 +491,7 @@ function Legend({
         borderRadius: 10,
         padding: "12px 14px",
         backdropFilter: "blur(6px)",
-        maxHeight: "60vh",
+        maxHeight: "45%",
         overflowY: "auto",
       }}
     >
@@ -594,7 +594,7 @@ function SelectedCard({ sel }: { sel: TrainView }) {
         bottom: 24,
         left: 24,
         zIndex: 4,
-        width: 330,
+        width: "min(330px, calc(100% - 100px))",
         background: "rgba(12,19,34,.9)",
         border: "1px solid #22324f",
         borderRadius: 12,

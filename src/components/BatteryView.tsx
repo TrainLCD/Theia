@@ -227,7 +227,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
         background: "radial-gradient(1200px 600px at 30% -10%, #0d1729, #080b12)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <div className="flex-wrap" style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <div
           style={{ fontSize: 12, fontWeight: 600, color: SECONDARY_INK, letterSpacing: ".14em" }}
         >
@@ -566,7 +566,8 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
           background: SURFACE,
           border: "1px solid #22324f",
           borderRadius: 11,
-          overflow: "hidden",
+          overflowX: "auto",
+          flexShrink: 0,
         }}
       >
         <div

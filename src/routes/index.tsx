@@ -83,8 +83,8 @@ function Home() {
     <ViewSettingsProvider>
       <div
         style={{
-          height: "100vh",
-          width: "100vw",
+          height: "100dvh",
+          width: "100%",
           display: "flex",
           flexDirection: "column",
           background: "#080b12",

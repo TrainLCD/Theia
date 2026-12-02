@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type {
   FormattedAlert,
   LineMeta,
@@ -31,11 +31,18 @@ export interface NetworkViewProps {
 }
 
 export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: NetworkViewProps) {
+  const detailRef = useRef<HTMLDivElement>(null);
+  function selectDevice(id: string) {
+    onSelectTrain(id);
+    if (window.matchMedia("(width < 48rem)").matches) {
+      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: "start" }));
+    }
+  }
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex" }}>
+    <div className="absolute inset-0 flex max-md:flex-col max-md:overflow-y-auto">
       <div
+        className="flex-none md:flex-1"
         style={{
-          flex: 1,
           minWidth: 0,
           display: "flex",
           flexDirection: "column",
@@ -50,7 +57,7 @@ export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: N
             端末一覧
           </div>
           <div className="font-mono" style={{ fontSize: 10.5, color: "#51617a" }}>
-            クリックで端末を選択
+            端末を選択
           </div>
         </div>
         {linesView.length === 0 && <EmptyState />}
@@ -60,14 +67,14 @@ export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: N
             ln={ln}
             sel={sel}
             triage={triage}
-            onSelectTrain={onSelectTrain}
+            onSelectTrain={selectDevice}
           />
         ))}
       </div>
 
       <aside
+        className="w-full md:w-[372px]"
         style={{
-          width: 372,
           flex: "none",
           borderLeft: "1px solid #1e2c44",
           background: "#0a101d",
@@ -75,7 +82,11 @@ export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: N
           flexDirection: "column",
         }}
       >
-        <div style={{ flex: "none", borderBottom: "1px solid #1e2c44", padding: 16 }}>
+        <div
+          ref={detailRef}
+          className={sel ? undefined : "max-md:hidden"}
+          style={{ flex: "none", borderBottom: "1px solid #1e2c44", padding: 16 }}
+        >
           <div
             style={{
               fontSize: 12,
@@ -172,8 +183,11 @@ function LineStrip({
         )}
         <TriageSummaryBadge summary={summary} />
       </div>
-      {ln.stations.length > 0 ? (
-        <div style={{ position: "relative", height: 46, margin: "0 6px 28px" }}>
+      {ln.stations.length > 0 && (
+        <div
+          className="max-md:hidden"
+          style={{ position: "relative", height: 46, margin: "0 6px 28px" }}
+        >
           <div
             style={{
               position: "absolute",
@@ -258,26 +272,25 @@ function LineStrip({
           ))}
           {hoveredStation && <StationTooltip st={hoveredStation} line={ln.meta} />}
         </div>
-      ) : (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 8,
-            alignItems: "center",
-            paddingTop: 4,
-          }}
-        >
-          {ln.devices.map((tr) => (
-            <DeviceChip
-              key={tr.id}
-              tr={tr}
-              selected={sel?.id === tr.id}
-              onClick={() => onSelectTrain(tr.id)}
-            />
-          ))}
-        </div>
       )}
+      <div
+        className={ln.stations.length ? "flex md:hidden" : "flex"}
+        style={{
+          flexWrap: "wrap",
+          gap: 8,
+          alignItems: "center",
+          paddingTop: 4,
+        }}
+      >
+        {ln.devices.map((tr) => (
+          <DeviceChip
+            key={tr.id}
+            tr={tr}
+            selected={sel?.id === tr.id}
+            onClick={() => onSelectTrain(tr.id)}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -420,7 +433,10 @@ function DeviceChip({
   onClick: () => void;
 }) {
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={selected}
+      className="max-w-full text-left"
       onClick={onClick}
       title={`${tr.no} · ${tr.statusLabel} · ${tr.dirText}`}
       style={{
@@ -429,7 +445,7 @@ function DeviceChip({
       }}
     >
       {tr.isAlert && (
-        <div
+        <span
           style={{
             position: "absolute",
             left: "50%",
@@ -443,14 +459,15 @@ function DeviceChip({
           }}
         />
       )}
-      <div
+      <span
+        className="min-h-11 min-w-28 justify-center md:min-h-0 md:min-w-0 md:w-[78px]"
         style={{
           position: "relative",
           display: "flex",
           flexDirection: "column",
           gap: 1,
           padding: "3px 8px",
-          width: 78,
+
           borderRadius: travelBorderRadius(tr.travelDir, 14, 3),
           background: "#0e1830",
           border: `1.5px solid ${selected ? "#e6edf7" : tr.statusColor}`,
@@ -459,9 +476,8 @@ function DeviceChip({
         }}
       >
         <span
-          className="font-mono"
+          className="font-mono text-sm md:text-[10px]"
           style={{
-            fontSize: 10,
             fontWeight: 600,
             color: "#dbe6f5",
             lineHeight: 1.1,
@@ -507,8 +523,8 @@ function DeviceChip({
             <span style={{ fontSize: 8.5, color: "#6b7d9c", marginLeft: 2 }}>km/h</span>
           </span>
         </span>
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }
 

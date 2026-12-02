@@ -158,7 +158,7 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
         <StatTile label="端末数" value={devCount} />
       </div>
 
-      <div style={{ display: "flex", gap: 11, alignItems: "stretch" }}>
+      <div className="max-md:flex-col" style={{ display: "flex", gap: 11, alignItems: "stretch" }}>
         <RankCard
           title="イベント別件数"
           ranks={eventRanks}
@@ -179,7 +179,8 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
           background: SURFACE,
           border: "1px solid #22324f",
           borderRadius: 11,
-          overflow: "hidden",
+          overflowX: "auto",
+          flexShrink: 0,
         }}
       >
         <div

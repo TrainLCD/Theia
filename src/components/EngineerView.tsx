@@ -31,10 +31,10 @@ export function EngineerView({
   triage,
 }: EngineerViewProps) {
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex" }}>
+    <div className="absolute inset-0 flex max-md:flex-col max-md:overflow-y-auto">
       <div
+        className="flex-none md:flex-1"
         style={{
-          flex: 1,
           minWidth: 0,
           display: "flex",
           flexDirection: "column",
@@ -53,22 +53,24 @@ export function EngineerView({
             borderRadius: 10,
           }}
         >
-          <TableHeader />
-          {table.map((tr) => (
-            <TableRow
-              key={tr.id}
-              tr={tr}
-              triage={triage}
-              selected={tr.id === selectedId}
-              onSelect={() => onSelectTrain(tr.id)}
-            />
-          ))}
+          <div className="min-w-[680px]">
+            <TableHeader />
+            {table.map((tr) => (
+              <TableRow
+                key={tr.id}
+                tr={tr}
+                triage={triage}
+                selected={tr.id === selectedId}
+                onSelect={() => onSelectTrain(tr.id)}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
       <aside
+        className="w-full md:w-[340px]"
         style={{
-          width: 340,
           flex: "none",
           borderLeft: "1px solid #1e2c44",
           background: "#0a101d",
@@ -94,7 +96,7 @@ function FilterBar({
   counts: { total: number; alerts: number; err: number; commBad: number; needsFix: number };
 }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div className="flex-wrap" style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: "#8597b3", letterSpacing: ".14em" }}>
         全端末診断
       </div>
