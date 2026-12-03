@@ -459,7 +459,10 @@ function DeviceChip({
   onClick: () => void;
 }) {
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={selected}
+      className="text-left"
       onClick={onClick}
       title={`${tr.no} · ${tr.statusLabel} · ${tr.dirText}`}
       style={{
@@ -468,7 +471,7 @@ function DeviceChip({
       }}
     >
       {tr.isAlert && (
-        <div
+        <span
           style={{
             position: "absolute",
             left: "50%",
@@ -482,7 +485,7 @@ function DeviceChip({
           }}
         />
       )}
-      <div
+      <span
         style={{
           position: "relative",
           display: "flex",
@@ -546,8 +549,8 @@ function DeviceChip({
             <span style={{ fontSize: 8.5, color: "#6b7d9c", marginLeft: 2 }}>km/h</span>
           </span>
         </span>
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }
 
