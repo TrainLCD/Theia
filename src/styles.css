@@ -443,3 +443,13 @@ body {
     gap: 3px;
   }
 }
+
+.logout {
+  background: transparent;
+  border: 1px solid #526777;
+  border-radius: 6px;
+  color: #e6edf7;
+  padding: 6px 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}

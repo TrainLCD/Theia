@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
-// Exercise the built Docker image with the same Basic credentials as the CI smoke test.
+// Exercise the built Docker image with the same login credentials as the CI smoke test.
 const origin = process.argv[2] ?? "http://127.0.0.1:3000";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -11,7 +11,6 @@ try {
       viewport: { width, height: 740 },
       isMobile: mobile,
       hasTouch: mobile,
-      httpCredentials: { origin, username: "test", password: "ci-only" },
     });
     const page = await context.newPage();
     await page.route("**/api/thq-snapshot", (route) =>
@@ -32,6 +31,12 @@ try {
       }),
     );
     await page.goto(origin);
+    await page.getByLabel("ユーザー名").fill("test");
+    await page.getByLabel("パスワード").fill("ci-only");
+    await page.getByRole("button", { name: "ログイン", exact: true }).click();
+    // SSR renders both navigation controls. Wait for the dashboard stylesheet
+    // to apply its breakpoint before inspecting which control is visible.
+    await page.waitForURL(new URL("/", origin).href, { waitUntil: "load" });
     const picker = page.getByRole("combobox", { name: "表示画面" });
     const tab = page.getByRole("button", { name: "端末一覧", exact: true });
     if (mobile) {

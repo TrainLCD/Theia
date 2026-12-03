@@ -1,66 +1,73 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { mockEvent } from "nitro/h3";
+import middleware from "./auth";
 
-const noopNext = () => undefined;
-
-async function loadMiddleware() {
-  vi.resetModules();
-  const mod = await import("./auth");
-  return mod.default;
+function request(path: string, init?: RequestInit) {
+  const event = mockEvent(path, init);
+  return { event, result: middleware(event, () => undefined) };
 }
 
-function basicAuthHeader(username: string, password: string) {
-  return `Basic ${btoa(`${username}:${password}`)}`;
+function login(password = "secret") {
+  return request("/login", {
+    method: "POST",
+    body: new URLSearchParams({ username: "admin", password }),
+  });
 }
+
+beforeEach(() => {
+  vi.stubEnv("AUTH_BYPASS", "");
+  vi.stubEnv("AUTH_USERNAME", "admin");
+  vi.stubEnv("AUTH_PASSWORD", "secret");
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
-describe("auth middleware", () => {
-  it("lets requests through when AUTH_BYPASS is true", async () => {
+describe("dashboard login", () => {
+  it("preserves explicit bypass and fails closed without credentials", async () => {
+    vi.stubEnv("AUTH_PASSWORD", "");
+    await expect(request("/").result).rejects.toMatchObject({ status: 503 });
     vi.stubEnv("AUTH_BYPASS", "true");
-    vi.stubEnv("AUTH_USERNAME", "");
-    vi.stubEnv("AUTH_PASSWORD", "");
-    const middleware = await loadMiddleware();
-    await expect(middleware(mockEvent("/"), noopNext)).resolves.toBeUndefined();
+    await expect(request("/").result).resolves.toBeUndefined();
   });
-
-  it("rejects with 503 when credentials are not configured", async () => {
-    vi.stubEnv("AUTH_BYPASS", "");
-    vi.stubEnv("AUTH_USERNAME", "");
-    vi.stubEnv("AUTH_PASSWORD", "");
-    const middleware = await loadMiddleware();
-    await expect(middleware(mockEvent("/"), noopNext)).rejects.toMatchObject({ status: 503 });
-  });
-
-  it("rejects requests without valid basic auth credentials", async () => {
-    vi.stubEnv("AUTH_BYPASS", "");
-    vi.stubEnv("AUTH_USERNAME", "admin");
-    vi.stubEnv("AUTH_PASSWORD", "secret");
-    const middleware = await loadMiddleware();
-    await expect(middleware(mockEvent("/"), noopNext)).rejects.toMatchObject({
-      status: 401,
-      headers: expect.any(Headers),
-    });
+  it("redirects the dashboard to the form and rejects Basic or forged API credentials", async () => {
+    await expect(request("/").result).resolves.toMatchObject({ status: 303 });
+    await expect(request("/login").result).resolves.toMatchObject({ status: 200 });
     await expect(
-      middleware(
-        mockEvent("/", { headers: { authorization: basicAuthHeader("admin", "wrong") } }),
-        noopNext,
-      ),
+      request("/api/thq-events", {
+        headers: {
+          authorization: "Basic " + btoa("admin:secret"),
+          cookie: "theia_session=unknown",
+        },
+      }).result,
     ).rejects.toMatchObject({ status: 401 });
   });
-
-  it("lets requests through with valid basic auth credentials", async () => {
-    vi.stubEnv("AUTH_BYPASS", "");
-    vi.stubEnv("AUTH_USERNAME", "admin");
-    vi.stubEnv("AUTH_PASSWORD", "secret");
-    const middleware = await loadMiddleware();
+  it("rejects invalid credentials and cross-site submissions", async () => {
+    await expect(login("wrong").result).resolves.toMatchObject({ status: 401 });
     await expect(
-      middleware(
-        mockEvent("/", { headers: { authorization: basicAuthHeader("admin", "secret") } }),
-        noopNext,
-      ),
-    ).resolves.toBeUndefined();
+      request("/login", { method: "POST", headers: { origin: "https://elsewhere.example" } })
+        .result,
+    ).rejects.toMatchObject({ status: 403 });
+  });
+  it("authorizes requests until logout or expiration", async () => {
+    for (const expire of [false, true]) {
+      const signedIn = login();
+      await expect(signedIn.result).resolves.toMatchObject({ status: 303 });
+      const response = await signedIn.result;
+      if (!(response instanceof Response)) throw new Error("Expected login response");
+      const cookie = response.headers.getSetCookie()[0].split(";")[0];
+      const headers = { cookie };
+      await expect(request("/api/thq-events", { headers }).result).resolves.toBeUndefined();
+      if (expire) vi.setSystemTime(Date.now() + 13 * 60 * 60 * 1000);
+      else
+        await expect(request("/logout", { method: "POST", headers }).result).resolves.toMatchObject(
+          { status: 303 },
+        );
+      await expect(request("/api/thq-events", { headers }).result).rejects.toMatchObject({
+        status: 401,
+      });
+    }
   });
 });

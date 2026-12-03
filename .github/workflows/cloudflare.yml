@@ -24,15 +24,17 @@ jobs:
           docker build -t theia-test .
           docker run -d --name theia-test -p 127.0.0.1:3000:3000 -e AUTH_USERNAME=test -e AUTH_PASSWORD=ci-only -e THQ_WS_URL=ws://127.0.0.1:9099 theia-test
           curl -sS --retry 15 --retry-all-errors --retry-delay 1 -o /dev/null http://localhost:3000/ || { docker logs theia-test; exit 1; }
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)" = 401
-          test "$(curl -s -u test:ci-only -o /dev/null -w '%{http_code}' http://localhost:3000/)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)" = 303
+          curl -s -c /tmp/theia-ci-cookie -d username=test -d password=ci-only http://localhost:3000/login >/dev/null
+          test "$(curl -s -b /tmp/theia-ci-cookie -o /dev/null -w '%{http_code}' http://localhost:3000/)" = 200
       - name: Verify mobile and desktop dashboard layouts
         run: node scripts/check-mobile.mjs
       - name: Verify shutdown after a live subscription
         run: |
           docker exec theia-test node --input-type=module -e '
+            const login = await fetch("http://127.0.0.1:3000/login", { method: "POST", body: new URLSearchParams({username:"test",password:"ci-only"}), redirect:"manual" });
             const response = await fetch("http://127.0.0.1:3000/api/thq-events", {
-              headers: { Authorization: "Basic " + Buffer.from("test:ci-only").toString("base64") },
+              headers: { Cookie: login.headers.get("set-cookie").split(";")[0] },
               signal: AbortSignal.timeout(10000),
             });
             if (!response.ok) throw new Error("Live subscription failed: " + response.status);
