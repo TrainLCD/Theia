@@ -7,84 +7,62 @@ export interface TabNavProps {
   counts: { normal: number; warn: number; err: number };
 }
 
+const screens: { view: View; label: string }[] = [
+  { view: "network", label: "端末一覧" },
+  { view: "map", label: "路線マップ" },
+  { view: "line", label: "路線別詳細" },
+  { view: "engineer", label: "端末診断" },
+  { view: "interactions", label: "操作ログ" },
+  { view: "battery", label: "バッテリー残量" },
+  { view: "freeze", label: "位置ログ欠落" },
+  { view: "magnetic", label: "磁気・停車判定" },
+];
+
 export function TabNav({ view, onChangeView, counts }: TabNavProps) {
   const navColor = (v: View) => (view === v ? "#e6edf7" : "#6b7d9c");
   return (
     <nav
+      aria-label="表示画面"
+      className="screen-nav"
       style={{
-        height: 46,
         flex: "none",
         display: "flex",
         alignItems: "stretch",
         overflowX: "auto",
         whiteSpace: "nowrap",
         gap: 2,
-        padding: "0 14px",
         background: "#0a101d",
         borderBottom: "1px solid #1e2c44",
       }}
     >
-      <NavButton
-        active={view === "network"}
-        color={navColor("network")}
-        onClick={() => onChangeView("network")}
-      >
-        端末一覧
-      </NavButton>
-      <NavButton
-        active={view === "map"}
-        color={navColor("map")}
-        onClick={() => onChangeView("map")}
-      >
-        路線マップ
-      </NavButton>
-      <NavButton
-        active={view === "line"}
-        color={navColor("line")}
-        onClick={() => onChangeView("line")}
-      >
-        路線別詳細
-      </NavButton>
-      <NavButton
-        active={view === "engineer"}
-        color={navColor("engineer")}
-        onClick={() => onChangeView("engineer")}
-      >
-        端末診断
-      </NavButton>
-      <NavButton
-        active={view === "interactions"}
-        color={navColor("interactions")}
-        onClick={() => onChangeView("interactions")}
-      >
-        操作ログ
-      </NavButton>
-      <NavButton
-        active={view === "battery"}
-        color={navColor("battery")}
-        onClick={() => onChangeView("battery")}
-      >
-        バッテリー残量
-      </NavButton>
-      <NavButton
-        active={view === "freeze"}
-        color={navColor("freeze")}
-        onClick={() => onChangeView("freeze")}
-      >
-        位置ログ欠落
-      </NavButton>
-      <NavButton
-        active={view === "magnetic"}
-        color={navColor("magnetic")}
-        onClick={() => onChangeView("magnetic")}
-      >
-        磁気・停車判定
-      </NavButton>
-      <div style={{ flex: 1 }} />
-      <div
-        className="font-mono"
-        style={{ display: "flex", alignItems: "center", gap: 14, paddingRight: 6, fontSize: 11 }}
-      >
+      <label className="screen-picker">
+        <span>表示画面</span>
+        <select
+          value={view}
+          onChange={(event) => {
+            const screen = screens.find((item) => item.view === event.target.value);
+            if (screen) onChangeView(screen.view);
+          }}
+        >
+          {screens.map((screen) => (
+            <option key={screen.view} value={screen.view}>
+              {screen.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {screens.map((screen) => (
+        <NavButton
+          key={screen.view}
+          active={view === screen.view}
+          color={navColor(screen.view)}
+          onClick={() => onChangeView(screen.view)}
+        >
+          {screen.label}
+        </NavButton>
+      ))}
+      <div className="wide-only" style={{ flex: 1 }} />
+      <div className="screen-legend font-mono">
         <Legend color="#22c55e" label={`正常 ${counts.normal}`} />
         <Legend color="#f59e0b" label={`警告 ${counts.warn}`} />
         <Legend color="#ef4444" label={`エラー ${counts.err}`} />
@@ -106,6 +84,7 @@ function NavButton({
 }) {
   return (
     <button
+      aria-current={active ? "page" : undefined}
       onClick={onClick}
       style={{
         position: "relative",
@@ -117,7 +96,6 @@ function NavButton({
         fontWeight: 600,
         padding: "0 18px",
         cursor: "pointer",
-        display: "flex",
         alignItems: "center",
         gap: 8,
       }}

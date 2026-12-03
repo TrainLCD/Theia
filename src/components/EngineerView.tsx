@@ -1,10 +1,8 @@
-import { useMemo, type ReactNode } from "react";
+import { useRef, useMemo, type ReactNode } from "react";
 import type { Filter, TrainView } from "../types";
 import { summarizeTriage, type TriageJudgement } from "../useAlertTriage";
 import { BatteryBadge } from "./BatteryBadge";
 import { TriageBadges, TriageSummaryBadge } from "./TriageBadge";
-
-const GRID = "1.1fr .9fr .7fr 1.2fr .8fr .7fr 1.5fr";
 
 export interface EngineerViewProps {
   table: TrainView[];
@@ -30,11 +28,20 @@ export function EngineerView({
   counts,
   triage,
 }: EngineerViewProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const detailsRef = useRef<HTMLElement>(null);
+  function selectDevice(id: string) {
+    onSelectTrain(id);
+    if (window.matchMedia("(max-width: 899px)").matches) {
+      detailsRef.current?.scrollIntoView({ block: "start" });
+    }
+  }
   return (
-    <div className="absolute inset-0 flex max-md:flex-col max-md:overflow-y-auto">
+    <div className="split-view engineer-view">
       <div
-        className="flex-none md:flex-1"
+        ref={listRef}
         style={{
+          flex: 1,
           minWidth: 0,
           display: "flex",
           flexDirection: "column",
@@ -53,23 +60,22 @@ export function EngineerView({
             borderRadius: 10,
           }}
         >
-          <div className="min-w-[680px]">
-            <TableHeader />
-            {table.map((tr) => (
-              <TableRow
-                key={tr.id}
-                tr={tr}
-                triage={triage}
-                selected={tr.id === selectedId}
-                onSelect={() => onSelectTrain(tr.id)}
-              />
-            ))}
-          </div>
+          <TableHeader />
+          {table.map((tr) => (
+            <TableRow
+              key={tr.id}
+              tr={tr}
+              triage={triage}
+              selected={tr.id === selectedId}
+              onSelect={() => selectDevice(tr.id)}
+            />
+          ))}
         </div>
       </div>
 
       <aside
-        className="w-full md:w-[340px]"
+        ref={detailsRef}
+        className="engineer-sidebar"
         style={{
           flex: "none",
           borderLeft: "1px solid #1e2c44",
@@ -80,7 +86,14 @@ export function EngineerView({
         }}
       >
         {engSel && <DiagnosticsPanel engSel={engSel} triage={triage} />}
-        <WorstList worst={worst} onSelectTrain={onSelectTrain} />
+        <button
+          type="button"
+          className="diagnostic-back"
+          onClick={() => listRef.current?.scrollIntoView({ block: "start" })}
+        >
+          端末一覧へ戻る
+        </button>
+        <WorstList worst={worst} onSelectTrain={selectDevice} />
       </aside>
     </div>
   );
@@ -96,7 +109,7 @@ function FilterBar({
   counts: { total: number; alerts: number; err: number; commBad: number; needsFix: number };
 }) {
   return (
-    <div className="flex-wrap" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div className="diagnostic-filters" style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: "#8597b3", letterSpacing: ".14em" }}>
         全端末診断
       </div>
@@ -154,9 +167,8 @@ function FilterChip({
 function TableHeader() {
   return (
     <div
+      className="diagnostic-columns"
       style={{
-        display: "grid",
-        gridTemplateColumns: GRID,
         gap: 0,
         position: "sticky",
         top: 0,
@@ -201,10 +213,18 @@ function TableRow({
   );
   return (
     <div
+      className="diagnostic-row"
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect();
+        }
+      }}
       onClick={onSelect}
       style={{
-        display: "grid",
-        gridTemplateColumns: GRID,
         gap: 0,
         borderBottom: "1px solid #131d31",
         background: selected ? "#1a2333" : "transparent",
@@ -213,7 +233,10 @@ function TableRow({
         fontSize: 11.5,
       }}
     >
-      <div style={{ padding: "9px 12px", display: "flex", alignItems: "center", gap: 7 }}>
+      <div
+        data-label="端末"
+        style={{ padding: "9px 12px", display: "flex", alignItems: "center", gap: 7 }}
+      >
         <span
           style={{
             fontSize: 8.5,
@@ -232,14 +255,21 @@ function TableRow({
         </span>
         <BatteryBadge tr={tr} fontSize={10} />
       </div>
-      <div style={{ padding: "9px 12px", color: "#aeb9cc" }}>
+      <div data-label="路線" style={{ padding: "9px 12px", color: "#aeb9cc" }}>
         <span style={{ color: tr.lineColor }}>●</span> {tr.lineName}
       </div>
-      <div className="font-mono" style={{ padding: "9px 12px", color: "#cdd8e8" }}>
+      <div
+        data-label="速度"
+        className="font-mono"
+        style={{ padding: "9px 12px", color: "#cdd8e8" }}
+      >
         {tr.speed}
         <span style={{ fontSize: 9.5, color: "#6b7d9c", marginLeft: 3 }}>km/h</span>
       </div>
-      <div style={{ padding: "9px 12px", display: "flex", alignItems: "center", gap: 8 }}>
+      <div
+        data-label="測位精度"
+        style={{ padding: "9px 12px", display: "flex", alignItems: "center", gap: 8 }}
+      >
         <div
           style={{ flex: 1, height: 5, borderRadius: 3, background: "#1b2740", overflow: "hidden" }}
         >
@@ -249,10 +279,10 @@ function TableRow({
           {tr.meters != null ? `±${tr.meters}m` : "—"}
         </span>
       </div>
-      <div style={{ padding: "9px 12px", fontWeight: 600, color: tr.commColor }}>
+      <div data-label="通信" style={{ padding: "9px 12px", fontWeight: 600, color: tr.commColor }}>
         {tr.commLabel}
       </div>
-      <div style={{ padding: "9px 12px" }}>
+      <div data-label="状態" style={{ padding: "9px 12px" }}>
         <span
           style={{
             display: "inline-flex",
@@ -267,7 +297,7 @@ function TableRow({
           {tr.statusLabel}
         </span>
       </div>
-      <div style={{ padding: "9px 12px", fontSize: 10.5, minWidth: 0 }}>
+      <div data-label="エラーコード" style={{ padding: "9px 12px", fontSize: 10.5, minWidth: 0 }}>
         <div className="font-mono" style={{ color: "#94a3b8" }}>
           {tr.errorCodes}
         </div>

@@ -143,7 +143,7 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
 
   return (
     <div
-      className="overflow-y-auto md:overflow-hidden"
+      className="freeze-view"
       style={{
         position: "absolute",
         inset: 0,
@@ -280,7 +280,7 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
         </div>
       )}
 
-      <div className="grid grid-cols-2 md:flex" style={{ flex: "none", gap: 11 }}>
+      <div className="freeze-metrics" style={{ flex: "none", gap: 11 }}>
         <StatTile
           label="欠落件数"
           value={String(totalFreezes)}
@@ -299,7 +299,7 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
         <StatTile label="集計グループ" value={String(freeze.summary.length)} />
       </div>
 
-      <div className="flex-wrap" style={{ flex: "none", display: "flex", gap: 4 }}>
+      <div className="freeze-tabs" style={{ flex: "none", display: "flex", gap: 4 }}>
         {PANES.map((p) => (
           <button
             key={p.key}
@@ -372,10 +372,10 @@ function Card({
 }) {
   return (
     <div
-      className="flex-[1_0_12rem] md:flex-1"
       style={{
         // 残りの高さいっぱいまで伸ばし、行の縦スクロールはこのカードの中だけで
         // 起こす。こうするとフィルタと集計タイルが常に見えたままになる。
+        flex: 1,
         minHeight: 0,
         display: "flex",
         flexDirection: "column",
@@ -405,7 +405,12 @@ function Card({
           {hiddenCount > 0 && ` (欠落なし ${hiddenCount} 件を非表示)`}
         </span>
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+      <div
+        role="region"
+        aria-label={title}
+        tabIndex={0}
+        style={{ flex: 1, minHeight: 0, overflow: "auto" }}
+      >
         <div style={{ minWidth: 860 }}>
           <div
             style={{
@@ -724,7 +729,7 @@ function PresetGroup({
   onSelect: (value: number) => void;
 }) {
   return (
-    <div style={{ display: "flex", gap: 4 }}>
+    <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
       {options.map((o) => {
         const active = value === o.value;
         return (

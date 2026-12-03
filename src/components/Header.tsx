@@ -17,17 +17,19 @@ export interface HeaderProps {
 export function Header({ kpis, clock, dateStr }: HeaderProps) {
   return (
     <header
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 whitespace-nowrap lg:h-[62px] lg:flex-nowrap lg:gap-[22px] lg:px-[22px] lg:py-0"
+      className="dashboard-header"
       style={{
         flex: "none",
+        display: "flex",
+        alignItems: "center",
         background: "linear-gradient(180deg,#0e1626,#0b1220)",
         borderBottom: "1px solid #1e2c44",
         zIndex: 5,
       }}
     >
       <Brand />
-      <div className="hidden lg:block" style={{ width: 1, height: 30, background: "#1e2c44" }} />
-      <div className="order-last flex w-full items-center gap-4 overflow-x-auto pb-1 lg:order-none lg:w-auto lg:gap-[26px] lg:pb-0">
+      <div className="wide-only" style={{ width: 1, height: 30, background: "#1e2c44" }} />
+      <div className="header-metrics">
         <KpiBlock label="動作中 / 全端末">
           <span className="font-mono" style={{ color: "#22c55e", fontSize: 19, fontWeight: 600 }}>
             {kpis.running}
@@ -69,9 +71,9 @@ export function Header({ kpis, clock, dateStr }: HeaderProps) {
           </span>
         </KpiBlock>
       </div>
-      <div style={{ flex: 1 }} />
+      <div className="wide-only" style={{ flex: 1 }} />
       <LiveIndicator />
-      <div className="max-sm:hidden" style={{ textAlign: "right", lineHeight: 1.15 }}>
+      <div style={{ textAlign: "right", lineHeight: 1.15 }}>
         <div
           className="font-mono"
           style={{ fontSize: 21, fontWeight: 600, letterSpacing: ".04em" }}
@@ -86,7 +88,7 @@ export function Header({ kpis, clock, dateStr }: HeaderProps) {
 
 function Brand() {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+    <div className="brand" style={{ display: "flex", alignItems: "center", gap: 12 }}>
       <div
         style={{
           width: 36,
@@ -125,8 +127,8 @@ function Brand() {
 function LiveIndicator() {
   return (
     <div
+      className="header-live"
       style={{
-        display: "flex",
         alignItems: "center",
         gap: 7,
         padding: "5px 11px",
@@ -153,7 +155,7 @@ function LiveIndicator() {
 
 function KpiBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div style={{ lineHeight: 1.1 }}>
+    <div className="header-metric" style={{ lineHeight: 1.1 }}>
       <div style={{ fontSize: 10, color: "#6b7d9c", letterSpacing: ".08em" }}>{label}</div>
       <div>{children}</div>
     </div>

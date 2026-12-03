@@ -216,6 +216,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
 
   return (
     <div
+      className="battery-view"
       style={{
         position: "absolute",
         inset: 0,
@@ -227,7 +228,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
         background: "radial-gradient(1200px 600px at 30% -10%, #0d1729, #080b12)",
       }}
     >
-      <div className="flex-wrap" style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <div className="battery-toolbar" style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <div
           style={{ fontSize: 12, fontWeight: 600, color: SECONDARY_INK, letterSpacing: ".14em" }}
         >
@@ -566,96 +567,109 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
           background: SURFACE,
           border: "1px solid #22324f",
           borderRadius: 11,
-          overflowX: "auto",
-          flexShrink: 0,
+          overflow: "hidden",
         }}
       >
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(140px,1.4fr) repeat(5, minmax(70px,1fr)) minmax(90px,1fr)",
-            fontSize: 10,
-            fontWeight: 600,
-            color: AXIS_INK,
-            letterSpacing: ".1em",
-            borderBottom: "1px solid #1e2c44",
-          }}
+          className="table-scroll"
+          role="region"
+          aria-label="端末ごとのバッテリー残量"
+          tabIndex={0}
         >
-          {["端末", "現在", "最小", "最大", "変化", "充電", "最終更新"].map((h) => (
-            <div key={h} style={{ padding: "8px 12px" }}>
-              {h}
-            </div>
-          ))}
-        </div>
-        {allSeries.length === 0 && (
-          <div style={{ padding: "14px 12px", fontSize: 11.5, color: AXIS_INK }}>データなし</div>
-        )}
-        {allSeries.map((s, i) => {
-          const inWindow = s.samples.filter((p) => p.ts >= tMin && p.ts <= tMax);
-          const latest = s.samples[s.samples.length - 1];
-          const view = viewByDevice.get(s.device);
-          const currentPct = latest?.pct ?? view?.batteryPct ?? null;
-          const min = inWindow.length ? Math.min(...inWindow.map((p) => p.pct)) : null;
-          const max = inWindow.length ? Math.max(...inWindow.map((p) => p.pct)) : null;
-          const delta =
-            inWindow.length >= 2 ? inWindow[inWindow.length - 1].pct - inWindow[0].pct : null;
-          const charging = latest?.charging ?? view?.batteryCharging ?? false;
-          return (
+          <div style={{ minWidth: 620 }}>
             <div
-              key={s.device}
-              className="font-mono"
               style={{
                 display: "grid",
                 gridTemplateColumns:
                   "minmax(140px,1.4fr) repeat(5, minmax(70px,1fr)) minmax(90px,1fr)",
-                fontSize: 11.5,
-                color: "#cdd8e8",
-                borderBottom: "1px solid #131d31",
-                fontVariantNumeric: "tabular-nums",
+                fontSize: 10,
+                fontWeight: 600,
+                color: AXIS_INK,
+                letterSpacing: ".1em",
+                borderBottom: "1px solid #1e2c44",
               }}
             >
-              <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 7 }}>
-                <span
+              {["端末", "現在", "最小", "最大", "変化", "充電", "最終更新"].map((h) => (
+                <div key={h} style={{ padding: "8px 12px" }}>
+                  {h}
+                </div>
+              ))}
+            </div>
+            {allSeries.length === 0 && (
+              <div style={{ padding: "14px 12px", fontSize: 11.5, color: AXIS_INK }}>
+                データなし
+              </div>
+            )}
+            {allSeries.map((s, i) => {
+              const inWindow = s.samples.filter((p) => p.ts >= tMin && p.ts <= tMax);
+              const latest = s.samples[s.samples.length - 1];
+              const view = viewByDevice.get(s.device);
+              const currentPct = latest?.pct ?? view?.batteryPct ?? null;
+              const min = inWindow.length ? Math.min(...inWindow.map((p) => p.pct)) : null;
+              const max = inWindow.length ? Math.max(...inWindow.map((p) => p.pct)) : null;
+              const delta =
+                inWindow.length >= 2 ? inWindow[inWindow.length - 1].pct - inWindow[0].pct : null;
+              const charging = latest?.charging ?? view?.batteryCharging ?? false;
+              return (
+                <div
+                  key={s.device}
+                  className="font-mono"
                   style={{
-                    width: 12,
-                    height: 2,
-                    borderRadius: 1,
-                    background: i < MAX_PLOTTED ? s.color : "#3b4c68",
-                    flex: "none",
-                  }}
-                />
-                <span
-                  style={{
-                    fontWeight: 600,
-                    color: PRIMARY_INK,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    display: "grid",
+                    gridTemplateColumns:
+                      "minmax(140px,1.4fr) repeat(5, minmax(70px,1fr)) minmax(90px,1fr)",
+                    fontSize: 11.5,
+                    color: "#cdd8e8",
+                    borderBottom: "1px solid #131d31",
+                    fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {s.device}
-                </span>
-              </div>
-              <div style={{ padding: "8px 12px", fontWeight: 700, color: PRIMARY_INK }}>
-                {currentPct != null ? `${currentPct}%` : "—"}
-              </div>
-              <div style={{ padding: "8px 12px" }}>{min != null ? `${min}%` : "—"}</div>
-              <div style={{ padding: "8px 12px" }}>{max != null ? `${max}%` : "—"}</div>
-              <div
-                style={{
-                  padding: "8px 12px",
-                  color: delta == null ? "#cdd8e8" : delta < 0 ? "#f59e0b" : "#22c55e",
-                }}
-              >
-                {delta != null ? `${delta > 0 ? "+" : ""}${delta}%` : "—"}
-              </div>
-              <div style={{ padding: "8px 12px" }}>{charging ? "⚡ 充電中" : "—"}</div>
-              <div style={{ padding: "8px 12px", color: SECONDARY_INK }}>
-                {latest ? fmtAgo(latest.ts, now) : "—"}
-              </div>
-            </div>
-          );
-        })}
+                  <div
+                    style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 7 }}
+                  >
+                    <span
+                      style={{
+                        width: 12,
+                        height: 2,
+                        borderRadius: 1,
+                        background: i < MAX_PLOTTED ? s.color : "#3b4c68",
+                        flex: "none",
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontWeight: 600,
+                        color: PRIMARY_INK,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {s.device}
+                    </span>
+                  </div>
+                  <div style={{ padding: "8px 12px", fontWeight: 700, color: PRIMARY_INK }}>
+                    {currentPct != null ? `${currentPct}%` : "—"}
+                  </div>
+                  <div style={{ padding: "8px 12px" }}>{min != null ? `${min}%` : "—"}</div>
+                  <div style={{ padding: "8px 12px" }}>{max != null ? `${max}%` : "—"}</div>
+                  <div
+                    style={{
+                      padding: "8px 12px",
+                      color: delta == null ? "#cdd8e8" : delta < 0 ? "#f59e0b" : "#22c55e",
+                    }}
+                  >
+                    {delta != null ? `${delta > 0 ? "+" : ""}${delta}%` : "—"}
+                  </div>
+                  <div style={{ padding: "8px 12px" }}>{charging ? "⚡ 充電中" : "—"}</div>
+                  <div style={{ padding: "8px 12px", color: SECONDARY_INK }}>
+                    {latest ? fmtAgo(latest.ts, now) : "—"}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );

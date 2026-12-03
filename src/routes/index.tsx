@@ -82,9 +82,8 @@ function Home() {
   return (
     <ViewSettingsProvider>
       <div
+        className="dashboard"
         style={{
-          height: "100dvh",
-          width: "100%",
           display: "flex",
           flexDirection: "column",
           background: "#080b12",
