@@ -34,6 +34,9 @@ try {
     await page.getByLabel("ユーザー名").fill("test");
     await page.getByLabel("パスワード").fill("ci-only");
     await page.getByRole("button", { name: "ログイン", exact: true }).click();
+    // SSR renders both navigation controls. Wait for the dashboard stylesheet
+    // to apply its breakpoint before inspecting which control is visible.
+    await page.waitForURL(new URL("/", origin).href, { waitUntil: "load" });
     const picker = page.getByRole("combobox", { name: "表示画面" });
     const tab = page.getByRole("button", { name: "端末一覧", exact: true });
     if (mobile) {
