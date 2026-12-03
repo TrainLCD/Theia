@@ -4,6 +4,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  "routes": [{ "pattern": "theia.trainlcd.app", "custom_domain": true }],
   "containers": [
     {
       "class_name": "Theia",
