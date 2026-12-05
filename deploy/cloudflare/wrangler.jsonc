@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "trainlcd-theia",
+  "tail_consumers": [{ "service": "trainlcd-worker-alerts" }],
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
