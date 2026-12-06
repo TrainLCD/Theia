@@ -1,0 +1,131 @@
+import { useEffect, useState } from "react";
+import type { ArrivalDecision, RideHistory } from "../rideHistory";
+
+const outcomes: Record<string, string> = {
+  RUNNING: "走行",
+  WAITING: "待機",
+  GAP_RESET: "欠測でリセット",
+  STOP_DETECTED: "停車検出",
+  BEFORE_ARRIVAL_WINDOW: "到着判定の時間枠より前",
+  ARRIVAL_HELD: "分類による到着を保留",
+  ARRIVAL_APPLIED: "分類による到着を採用",
+  DISTANCE_ARRIVAL_HELD: "距離による到着を保留",
+  DISTANCE_ARRIVAL_APPLIED: "距離による到着を採用",
+};
+const reasons: Record<string, string> = {
+  MOVING: "移動中",
+  AUTO_MODE: "自動モード",
+  ROUTE_CHANGED: "経路変更",
+  MANUAL_CORRECTION: "手動補正",
+  FRESH_LOCATION: "新しい測位あり",
+};
+function value(v: string | number | boolean | null | undefined, unit = "") {
+  if (v == null) return "—";
+  if (typeof v === "boolean") return v ? "はい" : "いいえ";
+  return String(v) + unit;
+}
+function Decision({ row }: { row: ArrivalDecision }) {
+  const e = row.evidence,
+    o = e?.observation,
+    b = e?.barometer;
+  const fields = [
+    ["停車 ID", row.stopId],
+    ["イベント ID", row.eventId],
+    ["記録時刻", row.recordedAt],
+    ["端末環境", [row.platform, row.channel, row.appVersion].filter(Boolean).join(" / ") || "—"],
+    ["起点駅 ID", value(row.originStationId)],
+    ["対象駅 ID", value(row.targetStationId)],
+    ["保留理由", row.holdReason ? (reasons[row.holdReason] ?? row.holdReason) : "—"],
+    ["ETA", value(row.etaSeconds, " 秒")],
+    ["経過", value(row.elapsedSeconds, " 秒")],
+    ["測位からの経過", value(row.fixAgeMs, " ms")],
+    ["測位精度", value(row.fixAccuracyMeters, " m")],
+    ["有効速度", value(row.fixSpeedMps, " m/s")],
+    ["センサー時刻", value(e?.sensorMs, " ms")],
+    ["採用状態", value(e?.phase)],
+    ["磁気併用", value(e?.magneticGuidance)],
+    ["磁気観測", value(o?.magneticObserved)],
+    ["磁気 SD", value(o?.magneticSd, " µT")],
+    ["磁気による実際の棄却", value(o?.guardedMagneticVeto)],
+    ["比較用の棄却根拠", value(o?.vetoEvidence)],
+    ["IMU 単独", value(o?.baseline)],
+    ["磁気比較", value(o?.magnetic)],
+    ["再発車ガード", value(o?.guardedRestart)],
+    ["停車確率（0〜1）", value(o?.stopProbability)],
+    ["気圧観測状態", value(b?.status)],
+    ["気圧サンプル時刻", value(b?.sampleSensorMs, " ms")],
+    ["気圧", value(b?.pressureHpa, " hPa")],
+    ["気圧変動幅", value(b?.rangeHpa, " hPa")],
+  ];
+  return (
+    <details className="min-w-0 border-t border-[#22324f] py-2">
+      <summary className="cursor-pointer">
+        {new Date(row.occurredAt).toLocaleString()}　{outcomes[row.outcome] ?? row.outcome}
+      </summary>
+      <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {fields.map(([label, text]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-[#aebdd2]">{label}</dt>
+            <dd className="break-all">{text}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+export function RideHistoryView({ sessionId }: { sessionId: string }) {
+  const [history, setHistory] = useState<RideHistory | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch(`/api/thq-ride-history?${new URLSearchParams({ sessionId })}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error();
+        const data: RideHistory = await res.json();
+        if (!controller.signal.aborted) setHistory(data);
+      } catch {
+        if (!controller.signal.aborted) setHistory({ settings: null, decisions: null });
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [sessionId]);
+  return (
+    <section className="min-w-0 rounded-lg border border-[#22324f] p-4">
+      <h3 className="font-semibold">乗車の判定履歴</h3>
+      <p className="mb-3 text-xs text-[#aebdd2]">各履歴は新しい順に最大 100 件。— は記録なし。</p>
+      {!history ? (
+        <p role="status">履歴を取得中…</p>
+      ) : (
+        <>
+          <h4 className="font-semibold">IMU 設定の観測履歴</h4>
+          {history.settings === null ? (
+            <p>設定履歴を取得できませんでした。</p>
+          ) : history.settings.length === 0 ? (
+            <p>設定の観測記録はありません。</p>
+          ) : (
+            history.settings.map(({ id, timestamp, properties: p }) => (
+              <p key={id} className="border-t border-[#22324f] py-2">
+                {new Date(timestamp).toLocaleString()}　{value(p?.reason)} #{value(p?.sequence)}
+                <br />
+                IMU 有効 {value(p?.imuEnabled)} ／ 磁気の設定 {value(p?.magneticPreference)} ／
+                磁気の実効設定 {value(p?.magneticEnabled)}
+              </p>
+            ))
+          )}
+          <h4 className="mt-4 font-semibold">停車・到着判定</h4>
+          {history.decisions === null ? (
+            <p>判定履歴を取得できませんでした。</p>
+          ) : history.decisions.length === 0 ? (
+            <p>停車・到着判定の記録はありません。</p>
+          ) : (
+            history.decisions.map((row) => <Decision key={row.eventId} row={row} />)
+          )}
+        </>
+      )}
+    </section>
+  );
+}

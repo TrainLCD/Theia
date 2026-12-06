@@ -882,6 +882,11 @@ function AlertItem({ a, judgement }: { a: FormattedAlert; judgement?: TriageJudg
         <div style={{ fontSize: 10, color: "#6b7d9c", marginTop: 2 }}>
           <span style={{ color: a.lineColor }}>●</span> {a.line} · {a.device}
         </div>
+        <details className="mt-1 break-all text-xs text-[#aeb9cc]">
+          <summary className="cursor-pointer">調査用 ID</summary>
+          <p>イベント　{a.eventId ?? "—"}</p>
+          <p>乗車セッション　{a.sessionId ?? "—"}</p>
+        </details>
         {judgement && (
           <div style={{ marginTop: 5 }}>
             <TriageBadges judgement={judgement} />
