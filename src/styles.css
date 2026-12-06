@@ -446,10 +446,20 @@ body {
 
 .logout {
   background: transparent;
-  border: 1px solid #526777;
+  border: 1px solid transparent;
   border-radius: 6px;
-  color: #e6edf7;
+  color: #93a4bf;
+  font-size: 13px;
+  min-height: 44px;
   padding: 6px 8px;
   white-space: nowrap;
   cursor: pointer;
+}
+.logout:hover {
+  color: #e6edf7;
+  text-decoration: underline;
+}
+.logout:focus-visible {
+  outline: 2px solid #93a4bf;
+  outline-offset: 2px;
 }
