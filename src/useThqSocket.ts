@@ -302,6 +302,8 @@ function applyLog(state: ThqDevicesState, msg: ThqLogEvent, ts: number): ThqDevi
   // 匿名ログ (device: null) は端末に紐付けられないため、アラートのみ記録する。
   if (msg.device == null) {
     const alert: AlertEntry = {
+      eventId: msg.id,
+      sessionId: msg.session_id,
       ts: errTs,
       key: errKey,
       logType: msg.log.type,
@@ -325,6 +327,8 @@ function applyLog(state: ThqDevicesState, msg: ThqLogEvent, ts: number): ThqDevi
 
   const meta = nextDevice.lineId != null ? lineMetaFor(nextDevice.lineId, base.lineMetadata) : null;
   const alert: AlertEntry = {
+    eventId: msg.id,
+    sessionId: msg.session_id,
     ts: errTs,
     key: errKey,
     logType: msg.log.type,

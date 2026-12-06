@@ -1,0 +1,80 @@
+import { defineHandler } from "nitro";
+import type { ArrivalDecision, RideHistory, SettingObservation } from "../../src/rideHistory";
+import { THQ_GRAPHQL_URL, THQ_OBSERVER_TOKEN } from "../utils/thqAuth";
+
+const settingsQuery = `query RideSettings($id: String!) {
+  rows: interactionEvents(sessionId: $id, eventName: "imu_settings_observed", limit: 100) {
+    id timestamp properties
+  }
+}`;
+const base = `eventId stopId occurredAt recordedAt outcome originStationId targetStationId
+  etaSeconds elapsedSeconds fixAgeMs fixAccuracyMeters platform channel appVersion`;
+const pressure = "barometer { status sampleSensorMs pressureHpa rangeHpa }";
+function decisionsQuery(diagnostics: boolean, barometer: boolean) {
+  const evidence = `holdReason fixSpeedMps evidence { phase sensorMs magneticGuidance
+    ${barometer ? pressure : ""} observation { baseline magnetic guardedRestart stopProbability
+    magneticObserved magneticSd vetoEvidence guardedMagneticVeto } }`;
+  return `query RideDecisions($id: String!) { rows: imuArrivalDecisions(sessionId: $id, limit: 100) {
+    ${base} ${diagnostics ? evidence : ""} } }`;
+}
+
+async function read<T>(query: string, id: string, signal: AbortSignal) {
+  const response = await fetch(THQ_GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${THQ_OBSERVER_TOKEN}` },
+    body: JSON.stringify({ query, variables: { id } }),
+    signal,
+  });
+  if (!response.ok && response.status !== 400) throw new Error("THQ unavailable");
+  const body = (await response.json()) as {
+    errors?: { message: string }[];
+    data?: { rows: T[] };
+  };
+  if (body.errors?.length) {
+    if (
+      body.errors.every((e) =>
+        /(?:Unknown field|Cannot query field) "(barometer|holdReason|fixSpeedMps|evidence)"/i.test(
+          e.message,
+        ),
+      )
+    )
+      return undefined;
+    throw new Error("THQ query failed");
+  }
+  if (!response.ok || !Array.isArray(body.data?.rows)) throw new Error("Invalid response");
+  return body.data.rows;
+}
+
+export default defineHandler(async (event): Promise<RideHistory> => {
+  const id = event.url.searchParams.get("sessionId")?.trim();
+  if (!id || !THQ_OBSERVER_TOKEN) return { settings: null, decisions: null };
+  const signal = AbortSignal.timeout(15_000);
+  async function decisions(session: string) {
+    for (const [diagnostics, barometer] of [
+      [true, true],
+      [true, false],
+      [false, false],
+    ] as const) {
+      const rows = await read<ArrivalDecision>(
+        decisionsQuery(diagnostics, barometer),
+        session,
+        signal,
+      );
+      if (rows) return rows;
+    }
+    return null;
+  }
+  const [settings, rows] = await Promise.all([
+    read<SettingObservation>(settingsQuery, id, signal).catch(() => null),
+    decisions(id).catch(() => null),
+  ]);
+  return {
+    settings:
+      settings?.sort(
+        (a, b) =>
+          b.timestamp - a.timestamp ||
+          (b.properties?.sequence ?? -1) - (a.properties?.sequence ?? -1),
+      ) ?? null,
+    decisions: rows,
+  };
+});

@@ -67,6 +67,65 @@ try {
       const panel = await page.locator(".network-sidebar").boundingBox();
       assert.ok(list.x + list.width <= panel.x + 1, "Desktop panels must sit side by side");
     }
+    await page.route("**/api/thq-stop-comparison?*", (route) =>
+      route.fulfill({ json: { summary: { totalSegments: 0 } } }),
+    );
+    await page.route("**/api/thq-ride-history?*", (route) =>
+      route.fulfill({
+        json: {
+          settings: [
+            { id: "example", timestamp: 1000, properties: { imuEnabled: false, sequence: 1 } },
+          ],
+          decisions: [
+            {
+              eventId: "a",
+              stopId: "example",
+              occurredAt: "2026-01-01T00:01:00Z",
+              outcome: "DISTANCE_ARRIVAL_HELD",
+              holdReason: "MOVING",
+              fixSpeedMps: 0,
+              evidence: {
+                observation: { magneticSd: 0, vetoEvidence: true, guardedMagneticVeto: false },
+                barometer: { status: "STABLE", rangeHpa: 0 },
+              },
+            },
+            {
+              eventId: "b",
+              stopId: "example",
+              occurredAt: "2026-01-01T00:00:00Z",
+              outcome: "ARRIVAL_APPLIED",
+            },
+          ],
+        },
+      }),
+    );
+    if (mobile) await picker.selectOption("magnetic");
+    else await page.getByRole("button", { name: "磁気・停車判定" }).click();
+    await page.getByLabel("乗車セッション ID").fill("example");
+    await page.getByRole("button", { name: "集計する" }).click();
+    const decision = page.locator("details").filter({ hasText: "距離による到着を保留" });
+    await decision.locator("summary").click();
+    await decision.getByText("0 µT", { exact: true }).waitFor();
+    assert.equal(
+      await decision.locator("dt").filter({ hasText: "実際の棄却" }).locator("+ dd").textContent(),
+      "いいえ",
+    );
+    assert.equal(
+      await decision
+        .locator("dt")
+        .filter({ hasText: "比較用の棄却根拠" })
+        .locator("+ dd")
+        .textContent(),
+      "はい",
+    );
+    const bounds = await decision.boundingBox();
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
+    const legacy = page.locator("details").filter({ hasText: "分類による到着を採用" });
+    await legacy.locator("summary").click();
+    assert.equal(
+      await legacy.locator("dt").filter({ hasText: "磁気 SD" }).locator("+ dd").textContent(),
+      "—",
+    );
     await context.close();
   }
 } finally {

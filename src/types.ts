@@ -47,6 +47,8 @@ export interface BatterySample {
 }
 
 export interface AlertEntry {
+  eventId?: string;
+  sessionId?: string;
   ts: number;
   /** ログ本文ごとの識別子 (`${log.type}:${log.level}:${message}`)。トリアージ判定の単位。 */
   key: string;
@@ -185,6 +187,8 @@ export interface MapData {
 }
 
 export interface FormattedAlert {
+  eventId?: string;
+  sessionId?: string;
   /** AlertEntry.key をそのまま引き継ぐ。トリアージ判定を引くためのキー。 */
   key: string;
   time: string;

@@ -503,6 +503,8 @@ export function formatAlerts(
   externalLines?: Map<number, ExternalLineMeta>,
 ): FormattedAlert[] {
   return alerts.map((a) => ({
+    eventId: a.eventId,
+    sessionId: a.sessionId,
     key: a.key,
     time: fmtTime(a.ts),
     device: a.device,

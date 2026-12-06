@@ -1,9 +1,11 @@
+import { RideHistoryView } from "./RideHistoryView";
 import { useEffect, useState } from "react";
 import type { StopComparisonResult, StopComparisonSummary } from "../stopComparison";
 import { useViewSetting } from "../useViewSetting";
 
 export function MagneticView() {
   const [sessionIds, setSessionIds] = useViewSetting<string[]>("magnetic.sessionIds", []);
+  const [submission, setSubmission] = useState(0);
   const [draft, setDraft] = useState(() => sessionIds.join(", "));
   const [result, setResult] = useState<StopComparisonResult | null>(null);
 
@@ -37,6 +39,7 @@ export function MagneticView() {
           onSubmit={(event) => {
             event.preventDefault();
             setResult(null);
+            setSubmission((n) => n + 1);
             setSessionIds([
               ...new Set(
                 draft
@@ -76,6 +79,13 @@ export function MagneticView() {
           <p role="status">対象の乗車に停車判定の比較記録はありません。</p>
         ) : (
           <Comparison summary={result.summary} />
+        )}
+        {sessionIds.length === 1 ? (
+          <RideHistoryView key={`${sessionIds[0]}:${submission}`} sessionId={sessionIds[0]} />
+        ) : (
+          <p className="text-xs text-[#aebdd2]">
+            乗車セッション ID を 1 件指定すると、IMU 設定と到着判定の履歴を確認できます。
+          </p>
         )}
       </div>
     </section>

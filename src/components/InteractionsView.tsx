@@ -266,7 +266,11 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {e.event_name}
+                  <details className="whitespace-normal break-all">
+                    <summary className="cursor-pointer">{e.event_name}</summary>
+                    <p>イベント ID　{e.id}</p>
+                    <p>乗車セッション ID　{e.session_id ?? "—"}</p>
+                  </details>
                 </div>
                 <div
                   className="font-mono"
