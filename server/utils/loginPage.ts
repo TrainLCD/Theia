@@ -12,6 +12,7 @@ export function loginPage(invalid = false) {
     .join("");
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/logo192.png">
 <title>ログイン | Theia</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0b191d;color:#e6edf7;font:16px system-ui,sans-serif;color-scheme:dark}
 main{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:45% 1fr}
