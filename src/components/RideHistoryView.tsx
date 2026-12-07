@@ -29,9 +29,14 @@ function SensorSummary({ history }: { history: RideHistory }) {
   const decision = history.decisions?.find((row) => row.evidence?.barometer?.pressureHpa != null);
   const event = history.pressure?.find((row) => typeof row.properties?.pressureHpa === "number");
   const evidence = decision?.evidence?.barometer;
+  const eventSample = event?.properties?.sampleSensorMs;
+  const decisionSample = evidence?.sampleSensorMs;
   const useEvent =
     event &&
-    (!evidence || (event.properties?.sampleSensorMs ?? -1) >= (evidence.sampleSensorMs ?? -1));
+    (!decision ||
+      (eventSample != null && decisionSample != null
+        ? eventSample >= decisionSample
+        : event.timestamp >= Date.parse(decision.occurredAt)));
   const pressure = useEvent ? event.properties : evidence;
   return (
     <section aria-label="磁場・気圧の直近の観測" className="mb-4 grid gap-3 sm:grid-cols-2">
@@ -45,8 +50,9 @@ function SensorSummary({ history }: { history: RideHistory }) {
           </>
         ) : (
           <p>
-            {history.decisions === null
-              ? "判定履歴を取得できませんでした。"
+            {history.decisions === null ||
+            history.decisions.some((row) => row.evidence === undefined)
+              ? "磁場の観測情報を取得できませんでした。"
               : "観測記録はありません。"}
           </p>
         )}
@@ -65,7 +71,13 @@ function SensorSummary({ history }: { history: RideHistory }) {
           </>
         ) : (
           <p>
-            {history.pressure == null || history.decisions === null
+            {history.pressure == null ||
+            history.decisions === null ||
+            history.decisions.some(
+              (row) =>
+                row.evidence === undefined ||
+                (row.evidence != null && row.evidence.barometer === undefined),
+            )
               ? "気圧の履歴をすべて取得できませんでした。"
               : "観測記録はありません。"}
           </p>

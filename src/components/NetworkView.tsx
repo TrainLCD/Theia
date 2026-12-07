@@ -80,7 +80,13 @@ export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: N
       >
         <div
           className="wide-only"
-          style={{ flex: "none", borderBottom: "1px solid #1e2c44", padding: 16 }}
+          style={{
+            flex: "none",
+            maxHeight: "65%",
+            overflowY: "auto",
+            borderBottom: "1px solid #1e2c44",
+            padding: 16,
+          }}
         >
           <div
             style={{

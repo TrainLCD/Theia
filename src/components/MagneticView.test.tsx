@@ -85,6 +85,28 @@ it.each([
     expected: ["0 µT", "判定のセンサー時刻　0 ms"],
     missing: 1,
   },
+  {
+    name: "旧スキーマ",
+    pressure: [],
+    evidence: undefined,
+    expected: [
+      "磁場の観測情報を取得できませんでした。",
+      "気圧の履歴をすべて取得できませんでした。",
+    ],
+    missing: 0,
+  },
+  {
+    name: "サンプル時刻のない気圧イベント",
+    pressure: [
+      {
+        timestamp: Date.parse("2026-01-02"),
+        properties: { pressureHpa: 1002, sampleSensorMs: null },
+      },
+    ],
+    evidence: { barometer: { pressureHpa: 1000, sampleSensorMs: 1750 } },
+    expected: ["1002 hPa", "サンプルのセンサー時刻　—"],
+    missing: 1,
+  },
   { name: "旧セッション", pressure: [], evidence: null, expected: [], missing: 2 },
 ])("$name の観測値と欠測を区別する", async ({ pressure, evidence, expected, missing }) => {
   vi.stubGlobal(
@@ -100,5 +122,5 @@ it.each([
   render(<RideHistoryView sessionId="ride" />);
   const summary = within(await screen.findByRole("region", { name: "磁場・気圧の直近の観測" }));
   for (const label of expected) expect(summary.getByText(label.replaceAll("　", " "))).toBeTruthy();
-  expect(summary.getAllByText("観測記録はありません。")).toHaveLength(missing);
+  expect(summary.queryAllByText("観測記録はありません。")).toHaveLength(missing);
 });

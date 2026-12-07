@@ -115,6 +115,15 @@ try {
       const list = await page.locator(".device-list").boundingBox();
       const panel = await page.locator(".network-sidebar").boundingBox();
       assert.ok(list.x + list.width <= panel.x + 1, "Desktop panels must sit side by side");
+      await page.getByRole("button", { name: /テスト端末/ }).click();
+      await page.getByRole("button", { name: "乗車詳細（磁場・気圧）" }).click();
+      const selected = page.locator(".network-sidebar > .wide-only");
+      await selected.getByText("1001.25 hPa", { exact: true }).waitFor();
+      await selected.locator("details").last().scrollIntoViewIfNeeded();
+      assert.ok(
+        await selected.evaluate((el) => el.scrollTop > 0),
+        "Ride history must scroll inside the sidebar",
+      );
     }
     await page.route("**/api/thq-stop-comparison?*", (route) =>
       route.fulfill({ json: { summary: { totalSegments: 0 } } }),
