@@ -2,7 +2,7 @@ import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 
-import { useEffect } from "react";
+import { UpdatePrompt } from "../pwa/UpdatePrompt";
 
 import appCss from "../styles.css?url";
 
@@ -33,12 +33,6 @@ export const Route = createRootRoute({
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    if (import.meta.env.PROD && "serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js").catch(console.error);
-    }
-  }, []);
-
   return (
     <html lang="ja">
       <head>
@@ -46,6 +40,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
+        <UpdatePrompt />
         <TanStackDevtools
           config={{
             position: "bottom-right",
