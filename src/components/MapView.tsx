@@ -783,7 +783,7 @@ function Empty() {
         letterSpacing: ".1em",
       }}
     >
-      路線データ受信待ち
+      表示できる路線データはありません
     </div>
   );
 }

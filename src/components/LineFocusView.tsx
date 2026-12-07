@@ -91,7 +91,7 @@ export function LineFocusView({
             lineHeight: 1.7,
           }}
         >
-          端末イベント受信待ち
+          表示できる端末の観測記録はありません
         </div>
       )}
     </div>

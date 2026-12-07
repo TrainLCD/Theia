@@ -102,6 +102,7 @@ function Home() {
         }}
       >
         <Header
+          historical={!!range}
           kpis={{
             running: kpi.running,
             total: kpi.total,

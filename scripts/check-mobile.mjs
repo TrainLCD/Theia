@@ -95,6 +95,7 @@ try {
     await page.getByRole("button", { name: "6時間", exact: true }).click();
     await page.getByText("履歴専用端末", { exact: true }).first().waitFor({ state: "attached" });
     assert.equal(await page.getByText("テスト端末", { exact: true }).count(), 0);
+    assert.equal(await page.getByText("LIVE", { exact: true }).count(), 0);
     const seek = page.getByRole("slider", { name: "表示する時間帯" });
     const box = await seek.boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
