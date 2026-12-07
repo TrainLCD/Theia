@@ -50,7 +50,17 @@ export interface ArrivalDecision {
   } | null;
 }
 
+export interface PressureObservation {
+  timestamp: number;
+  properties: {
+    pressureHpa?: number | null;
+    rangeHpa?: number | null;
+    sampleSensorMs?: number | null;
+  } | null;
+}
+
 export interface RideHistory {
+  pressure: PressureObservation[] | null;
   settings: SettingObservation[] | null;
   decisions: ArrivalDecision[] | null;
 }

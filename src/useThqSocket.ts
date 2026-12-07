@@ -257,6 +257,8 @@ function applyLocation(
 
   const next: Device = {
     ...prev,
+    // A location without a session ID cannot be attributed to the previous ride.
+    sessionId: msg.session_id,
     lineId: msg.line_id,
     stationId: msg.station_id ?? null,
     movementState: msg.state,

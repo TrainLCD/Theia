@@ -81,6 +81,17 @@ describe("applyMessage replay (snapshot seeding)", () => {
     expect(state.latestLocation?.timestamp).toBe(5_000);
   });
 
+  it.each([
+    ["new", "new"],
+    [undefined, undefined],
+  ])("uses the latest location’s session ID (%s)", (incoming, expected) => {
+    const state = replay([
+      location({ session_id: "previous" }),
+      location({ timestamp: 2000, session_id: incoming }),
+    ]);
+    expect(state.devices.get("iPhone 16")?.sessionId).toBe(expected);
+  });
+
   it("keeps alerts newest-first and capped at 40", () => {
     const logs = Array.from({ length: 45 }, (_, i) => warnLog(1_000 + i, `w${i}`));
     const state = replay(logs);
