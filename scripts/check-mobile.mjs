@@ -21,10 +21,52 @@ try {
               id: "responsive-test",
               type: "location_update",
               device: "テスト端末",
+              session_id: "example",
               line_id: 1,
               state: "moving",
               coords: { latitude: 35.6, longitude: 139.7, speed: 30, accuracy: 8 },
               timestamp: Date.now(),
+            },
+          ],
+        },
+      }),
+    );
+    await page.route("**/api/thq-ride-history?*", (route) =>
+      route.fulfill({
+        json: {
+          pressure: [
+            {
+              timestamp: 2000,
+              properties: { sampleSensorMs: 1950, pressureHpa: 1001.25, rangeHpa: 0 },
+            },
+          ],
+          settings: [
+            { id: "example", timestamp: 1000, properties: { imuEnabled: false, sequence: 1 } },
+          ],
+          decisions: [
+            {
+              eventId: "a",
+              stopId: "example",
+              occurredAt: "2026-01-01T00:01:00Z",
+              outcome: "DISTANCE_ARRIVAL_HELD",
+              holdReason: "MOVING",
+              fixSpeedMps: 0,
+              evidence: {
+                sensorMs: 1800,
+                observation: { magneticSd: 0, vetoEvidence: true, guardedMagneticVeto: false },
+                barometer: {
+                  status: "STABLE",
+                  pressureHpa: 1000,
+                  sampleSensorMs: 1750,
+                  rangeHpa: 0,
+                },
+              },
+            },
+            {
+              eventId: "b",
+              stopId: "example",
+              occurredAt: "2026-01-01T00:00:00Z",
+              outcome: "ARRIVAL_APPLIED",
             },
           ],
         },
@@ -53,6 +95,13 @@ try {
       await row.tap();
       assert.equal(await row.getAttribute("aria-expanded"), "true");
       await page.locator(".mobile-devices .device-detail").waitFor();
+      await page.getByRole("button", { name: "乗車詳細（磁場・気圧）" }).tap();
+      const observations = page.getByRole("region", { name: "磁場・気圧の直近の観測" });
+      await observations.getByText("1001.25 hPa", { exact: true }).waitFor();
+      await observations.getByText("0 µT", { exact: true }).waitFor();
+      await observations.getByText(/1950 ms/).waitFor();
+      const box = await observations.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
       await row.tap();
       assert.equal(await row.getAttribute("aria-expanded"), "false");
       await picker.selectOption("engineer");
@@ -66,6 +115,15 @@ try {
       const list = await page.locator(".device-list").boundingBox();
       const panel = await page.locator(".network-sidebar").boundingBox();
       assert.ok(list.x + list.width <= panel.x + 1, "Desktop panels must sit side by side");
+      await page.getByRole("button", { name: /テスト端末/ }).click();
+      await page.getByRole("button", { name: "乗車詳細（磁場・気圧）" }).click();
+      const selected = page.locator(".network-sidebar > .wide-only");
+      await selected.getByText("1001.25 hPa", { exact: true }).waitFor();
+      await selected.locator("details").last().scrollIntoViewIfNeeded();
+      assert.ok(
+        await selected.evaluate((el) => el.scrollTop > 0),
+        "Ride history must scroll inside the sidebar",
+      );
     }
     if (mobile) await picker.selectOption("network");
     const ranges = [];
@@ -82,6 +140,7 @@ try {
                   {
                     type: "location_update",
                     device: "履歴専用端末",
+                    session_id: "history-session",
                     line_id: 1,
                     state: "moving",
                     coords: { latitude: 35.6, longitude: 139.7, speed: 10, accuracy: 5 },
@@ -96,6 +155,22 @@ try {
     await page.getByText("履歴専用端末", { exact: true }).first().waitFor({ state: "attached" });
     assert.equal(await page.getByText("テスト端末", { exact: true }).count(), 0);
     assert.equal(await page.getByText("LIVE", { exact: true }).count(), 0);
+    await page.route("**/api/thq-ride-history?*history-session*", (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      assert.equal(Date.parse(params.get("from")), ranges[0].from);
+      assert.equal(Date.parse(params.get("to")), ranges[0].to);
+      return route.fulfill({
+        json: {
+          pressure: [{ timestamp: ranges[0].from, properties: { pressureHpa: 990 } }],
+          decisions: [],
+          settings: [],
+        },
+      });
+    });
+    await page.getByRole("button", { name: /履歴専用端末/ }).click();
+    await page.getByRole("button", { name: "乗車詳細（磁場・気圧）" }).click();
+    await page.getByText("990 hPa", { exact: true }).first().waitFor();
+    assert.equal(await page.getByText("1001.25 hPa", { exact: true }).count(), 0);
     const seek = page.getByRole("slider", { name: "表示する時間帯" });
     const box = await seek.boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
@@ -127,35 +202,6 @@ try {
     await page.route("**/api/thq-stop-comparison?*", (route) =>
       route.fulfill({ json: { summary: { totalSegments: 0 } } }),
     );
-    await page.route("**/api/thq-ride-history?*", (route) =>
-      route.fulfill({
-        json: {
-          settings: [
-            { id: "example", timestamp: 1000, properties: { imuEnabled: false, sequence: 1 } },
-          ],
-          decisions: [
-            {
-              eventId: "a",
-              stopId: "example",
-              occurredAt: "2026-01-01T00:01:00Z",
-              outcome: "DISTANCE_ARRIVAL_HELD",
-              holdReason: "MOVING",
-              fixSpeedMps: 0,
-              evidence: {
-                observation: { magneticSd: 0, vetoEvidence: true, guardedMagneticVeto: false },
-                barometer: { status: "STABLE", rangeHpa: 0 },
-              },
-            },
-            {
-              eventId: "b",
-              stopId: "example",
-              occurredAt: "2026-01-01T00:00:00Z",
-              outcome: "ARRIVAL_APPLIED",
-            },
-          ],
-        },
-      }),
-    );
     if (mobile) await picker.selectOption("magnetic");
     else await page.getByRole("button", { name: "磁気・停車判定" }).click();
     await page.getByLabel("乗車セッション ID").fill("example");
@@ -180,7 +226,11 @@ try {
     const legacy = page.locator("details").filter({ hasText: "分類による到着を採用" });
     await legacy.locator("summary").click();
     assert.equal(
-      await legacy.locator("dt").filter({ hasText: "磁気 SD" }).locator("+ dd").textContent(),
+      await legacy
+        .locator("dt")
+        .filter({ hasText: "磁場強度の標準偏差" })
+        .locator("+ dd")
+        .textContent(),
       "—",
     );
     await context.close();

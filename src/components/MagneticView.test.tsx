@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import type { StopComparisonSummary } from "../stopComparison";
+import { RideHistoryView } from "./RideHistoryView";
 import { MagneticView } from "./MagneticView";
 
 const summary: StopComparisonSummary = {
@@ -65,4 +66,61 @@ it("取得失敗から再集計でき、手動ラベルのない乗車で検出�
   await screen.findByText("実到着の記録がありません。");
   expect(screen.getByText("評価できる区間がありません。")).toBeTruthy();
   expect(screen.queryByText(/%/)).toBeNull();
+});
+
+it.each([
+  {
+    name: "気圧のみ",
+    pressure: [
+      { timestamp: 5, properties: { sampleSensorMs: 0, pressureHpa: 1000.5, rangeHpa: null } },
+    ],
+    evidence: null,
+    expected: ["1000.5 hPa", "サンプルのセンサー時刻　0 ms", "15秒間の気圧差（最大−最小）　—"],
+    missing: 1,
+  },
+  {
+    name: "磁場のみ",
+    pressure: [],
+    evidence: { sensorMs: 0, observation: { magneticSd: 0 }, barometer: null },
+    expected: ["0 µT", "判定のセンサー時刻　0 ms"],
+    missing: 1,
+  },
+  {
+    name: "旧スキーマ",
+    pressure: [],
+    evidence: undefined,
+    expected: [
+      "磁場の観測情報を取得できませんでした。",
+      "気圧の履歴をすべて取得できませんでした。",
+    ],
+    missing: 0,
+  },
+  {
+    name: "サンプル時刻のない気圧イベント",
+    pressure: [
+      {
+        timestamp: Date.parse("2026-01-02"),
+        properties: { pressureHpa: 1002, sampleSensorMs: null },
+      },
+    ],
+    evidence: { barometer: { pressureHpa: 1000, sampleSensorMs: 1750 } },
+    expected: ["1002 hPa", "サンプルのセンサー時刻　—"],
+    missing: 1,
+  },
+  { name: "旧セッション", pressure: [], evidence: null, expected: [], missing: 2 },
+])("$name の観測値と欠測を区別する", async ({ pressure, evidence, expected, missing }) => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        settings: [],
+        pressure,
+        decisions: [{ eventId: "decision", occurredAt: "2026-01-01T00:00:00Z", evidence }],
+      }),
+    ),
+  );
+  render(<RideHistoryView sessionId="ride" />);
+  const summary = within(await screen.findByRole("region", { name: "磁場・気圧の直近の観測" }));
+  for (const label of expected) expect(summary.getByText(label.replaceAll("　", " "))).toBeTruthy();
+  expect(summary.queryAllByText("観測記録はありません。")).toHaveLength(missing);
 });

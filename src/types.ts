@@ -23,6 +23,7 @@ export interface DeviceError {
 export type TravelDir = 1 | -1 | 0;
 
 export interface Device {
+  sessionId?: string;
   deviceId: string;
   lineId: number | null;
   stationId: number | null;
@@ -73,6 +74,7 @@ export interface TrainErrorView {
 }
 
 export interface TrainView {
+  sessionId?: string;
   id: string;
   no: string;
   type: string;

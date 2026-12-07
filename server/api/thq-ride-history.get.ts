@@ -1,10 +1,17 @@
 import { parseRange, rangeParams } from "../../src/observationRange";
 import { defineHandler } from "nitro";
-import type { ArrivalDecision, RideHistory, SettingObservation } from "../../src/rideHistory";
+import type {
+  ArrivalDecision,
+  RideHistory,
+  PressureObservation,
+  SettingObservation,
+} from "../../src/rideHistory";
 import { THQ_GRAPHQL_URL, THQ_OBSERVER_TOKEN } from "../utils/thqAuth";
 
-const settingsQuery = `query RideSettings($id: String!, $from: DateTime, $to: DateTime) {
-  rows: interactionEvents(sessionId: $id, from: $from, to: $to, eventName: "imu_settings_observed", limit: 100) {
+const interactionQuery = (
+  eventName: "imu_settings_observed" | "barometer_observed",
+) => `query RideObservations($id: String!, $from: DateTime, $to: DateTime) {
+  rows: interactionEvents(sessionId: $id, from: $from, to: $to, eventName: "${eventName}", limit: 100) {
     id timestamp properties
   }
 }`;
@@ -53,7 +60,7 @@ async function read<T>(
 
 export default defineHandler(async (event): Promise<RideHistory> => {
   const id = event.url.searchParams.get("sessionId")?.trim();
-  if (!id || !THQ_OBSERVER_TOKEN) return { settings: null, decisions: null };
+  if (!id || !THQ_OBSERVER_TOKEN) return { settings: null, decisions: null, pressure: null };
   const range = parseRange(event.url.searchParams);
   const bounds = range ? rangeParams(range) : {};
   const signal = AbortSignal.timeout(15_000);
@@ -73,8 +80,13 @@ export default defineHandler(async (event): Promise<RideHistory> => {
     }
     return null;
   }
-  const [settings, rows] = await Promise.all([
-    read<SettingObservation>(settingsQuery, id, signal, bounds).catch(() => null),
+  const [settings, pressureRows, rows] = await Promise.all([
+    read<SettingObservation>(interactionQuery("imu_settings_observed"), id, signal, bounds).catch(
+      () => null,
+    ),
+    read<PressureObservation>(interactionQuery("barometer_observed"), id, signal, bounds).catch(
+      () => null,
+    ),
     decisions(id).catch(() => null),
   ]);
   return {
@@ -85,5 +97,6 @@ export default defineHandler(async (event): Promise<RideHistory> => {
           (b.properties?.sequence ?? -1) - (a.properties?.sequence ?? -1),
       ) ?? null,
     decisions: rows,
+    pressure: pressureRows ?? null,
   };
 });

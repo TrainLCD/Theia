@@ -129,6 +129,7 @@ function Home() {
         >
           {view === "network" && (
             <NetworkView
+              range={range}
               linesView={linesView}
               sel={sel}
               alerts={formatAlerts(alerts, lineMetadata)}
