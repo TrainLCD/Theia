@@ -1,5 +1,6 @@
 import { rangeParams, type ObservationRange } from "./observationRange";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSettledRange } from "./useSettledRange";
 import { lineMetaFor, projectToLeftPct } from "./derive";
 import type {
   AlertEntry,
@@ -412,6 +413,36 @@ const SNAPSHOT_TIMEOUT_MS = 15_000;
 // スナップショットを諦めてライブのみで継続する。
 const SNAPSHOT_BUFFER_CAP = 2000;
 
+// Overlapping snapshots can be truncated independently. Use them for an immediate
+// preview, then replace it with the server's exact, capped result for the selection.
+function previewHistory(messages: ThqMessage[], range: ObservationRange): ThqDevicesState {
+  const events = new Map<string, ThqLocationUpdate | ThqLogEvent | ThqInteractionEvent>();
+  let next: ThqDevicesState = { ...INITIAL, now: range.to };
+  for (const msg of messages) {
+    if (msg.type === "_line_meta") next = applyLineMeta(next, msg);
+    if ("timestamp" in msg && range.from <= msg.timestamp && msg.timestamp < range.to)
+      events.set(msg.id, msg);
+  }
+  const counts = new Map<string, number>();
+  const newest = [...events.values()]
+    .reverse()
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .filter((msg) => {
+      const kind = msg.type === "log" ? msg.log.level : msg.type;
+      const count = (counts.get(kind) ?? 0) + 1;
+      counts.set(kind, count);
+      return (
+        count <=
+        (kind === "location_update" ? 1000 : kind === "interaction" ? INTERACTIONS_CAP : ALERTS_CAP)
+      );
+    });
+  for (const msg of newest.reverse()) next = applyMessage(next, msg, range.to);
+  return {
+    ...pruneStaleErrors(next, range.to),
+    connection: "connecting",
+  };
+}
+
 export function useThqDevices(
   path: string = "/api/thq-events",
   snapshotPath: string = "/api/thq-snapshot",
@@ -421,13 +452,33 @@ export function useThqDevices(
   // 初期レンダーで Date.now() を使うと SSR とクライアントで値がずれて hydration mismatch になる。
   const [state, setState] = useState<ThqDevicesState>(INITIAL);
 
-  const [loadedRange, setLoadedRange] = useState(range);
+  const liveLines = useRef(new Map<number, ThqLineMetaEvent>());
+  const liveMessages = useRef<ThqMessage[]>([]);
+  const snapshots = useRef<
+    { range: ObservationRange; messages: ThqMessage[]; state: ThqDevicesState }[]
+  >([]);
+  const ready = useSettledRange(range);
+  const preview = useMemo(() => {
+    if (!range) return INITIAL;
+    const exact = snapshots.current.find(
+      (s) => s.range.from === range.from && s.range.to === range.to,
+    );
+    if (exact) return exact.state;
+    const messages = [
+      ...liveLines.current.values(),
+      ...liveMessages.current,
+      ...snapshots.current.flatMap((s) => s.messages),
+    ];
+    return previewHistory(messages, range);
+  }, [range]);
+
+  const [loadedRange, setLoadedRange] = useState<ObservationRange | null>(null);
   useEffect(() => {
-    setLoadedRange(range);
     if (range) {
+      if (!ready || preview.connection === "closed") return;
       const controller = new AbortController();
       const base = { ...INITIAL, now: range.to };
-      setState({ ...base, connection: "connecting" });
+
       void fetch(snapshotPath + "?" + new URLSearchParams(rangeParams(range)), {
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(SNAPSHOT_TIMEOUT_MS)]),
       })
@@ -436,15 +487,38 @@ export function useThqDevices(
           const body: ThqSnapshotPayload = await res.json();
           if (controller.signal.aborted) return;
           if (body.error) throw new Error(body.error);
+
+          setLoadedRange(range);
           const next = body.messages.reduce((s, m) => applyMessage(s, m, range.to), base);
-          setState({ ...pruneStaleErrors(next, range.to), connection: "closed" });
+          const result: ThqDevicesState = {
+            ...pruneStaleErrors(next, range.to),
+            connection: "closed",
+          };
+          snapshots.current = [
+            ...snapshots.current.slice(-3),
+            { range, messages: body.messages, state: result },
+          ];
+          setState(result);
         })
         .catch((error) => {
-          if (!controller.signal.aborted)
-            setState({ ...base, connection: "error", lastError: String(error) });
+          if (!controller.signal.aborted) {
+            setLoadedRange(range);
+            setState({ ...preview, connection: "error", lastError: String(error) });
+          }
         });
       return () => controller.abort();
     }
+    setLoadedRange(null);
+    liveLines.current.clear();
+    liveMessages.current = [];
+    const rememberLive = (msg: ThqMessage) => {
+      if (msg.type === "_line_meta") liveLines.current.set(msg.id, msg);
+      else if ("timestamp" in msg) {
+        liveMessages.current.push(msg);
+        if (liveMessages.current.length > 4096) liveMessages.current.splice(0, 512);
+      }
+    };
+    snapshots.current = [];
     setState({ ...INITIAL, connection: "connecting", now: Date.now() });
     const source = new EventSource(path);
 
@@ -472,6 +546,8 @@ export function useThqDevices(
         const id = eventId(m);
         return id == null || !snapshotIds.has(id);
       });
+      snapshot.forEach(rememberLive);
+      pending.forEach(rememberLive);
       buffer.length = 0;
       const ts = Date.now();
       setState((s) => {
@@ -516,6 +592,7 @@ export function useThqDevices(
       const id = eventId(msg);
       if (id && snapshotIds.has(id)) return;
       const ts = Date.now();
+      rememberLive(msg);
       setState((s) => applyMessage(s, msg, ts));
     });
 
@@ -545,7 +622,7 @@ export function useThqDevices(
       source.close();
       clearInterval(tickId);
     };
-  }, [path, snapshotPath, range]);
+  }, [path, snapshotPath, range, ready, preview]);
 
-  return loadedRange === range ? state : { ...INITIAL, now: range?.to ?? 0 };
+  return loadedRange === range ? state : preview;
 }

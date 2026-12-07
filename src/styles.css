@@ -516,6 +516,7 @@ body {
 
 .range-panel input[type="range"] {
   appearance: none;
+  touch-action: pan-y;
   background: transparent;
   cursor: pointer;
 }
