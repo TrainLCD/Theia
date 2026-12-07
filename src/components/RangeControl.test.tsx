@@ -66,3 +66,23 @@ it("advances the seek ceiling while idle, freezes it during a drag, and uses ser
   expect(change).toHaveBeenCalledTimes(2);
   expect(ui.getByRole("alert").textContent).toContain("終了は現在まで");
 });
+
+it("accumulates distinct key presses while server time is pending and discards obsolete responses", async () => {
+  const to = Date.parse("2024-02-29T10:00:00Z");
+  const deferred: Array<(res: Response) => void> = [];
+  const fetcher = vi.fn(() => new Promise<Response>((resolve) => deferred.push(resolve)));
+  vi.stubGlobal("fetch", fetcher);
+  const change = vi.fn();
+  const ui = render(<RangeControl now={to} range={{ from: to - HOUR, to }} onChange={change} />);
+  const slider = ui.getByRole("slider") as HTMLInputElement;
+  for (const count of [1, 2]) {
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    fireEvent.keyUp(slider, { key: "ArrowLeft" });
+    expect(Number(slider.value)).toBe(to - count * HOUR);
+  }
+  fireEvent.blur(slider);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  await act(async () => deferred[1](Response.json(to)));
+  await act(async () => deferred[0](Response.json(to)));
+  expect(change).toHaveBeenCalledExactlyOnceWith({ from: to - 3 * HOUR, to: to - 2 * HOUR });
+});

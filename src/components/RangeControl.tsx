@@ -20,6 +20,7 @@ export function RangeControl({
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [preview, setPreview] = useState<number | null>(null);
+  const [pendingEnd, setPendingEnd] = useState<number | null>(null);
   const [error, setError] = useState("");
   const pending = useRef<AbortController | null>(null);
   const [clock, setClock] = useState<{ time: number; received: number } | null>(null);
@@ -35,11 +36,15 @@ export function RangeControl({
   }, [clock, range]);
   const width = range ? range.to - range.from : 12 * HOUR;
   const max = dragMax ?? (range ? Math.max(wallTime, range.to) : now);
-  const end = preview ?? range?.to ?? max;
+  const end = preview ?? pendingEnd ?? range?.to ?? max;
   const min = Math.min(max - Math.max(48 * HOUR, width * 2), (range?.to ?? max) - width);
   const zone = now ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
 
-  async function apply(selection: ObservationRange | { width: number; lookback: number }) {
+  async function apply(
+    selection: ObservationRange | { width: number; lookback: number },
+    seekEnd: number | null = null,
+  ) {
+    setPendingEnd(seekEnd);
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -68,6 +73,8 @@ export function RangeControl({
     } catch {
       if (!controller.signal.aborted)
         setError("サーバー時刻を取得できませんでした。もう一度お試しください。");
+    } finally {
+      if (!controller.signal.aborted) setPendingEnd(null);
     }
   }
   function recent(n: number) {
@@ -78,8 +85,8 @@ export function RangeControl({
     if (preview === null) return;
     setPreview(null);
     if (seekToNow || !range)
-      void apply({ width, lookback: seekToNow ? 0 : Math.max(0, max - endTime) });
-    else void apply({ from: endTime - width, to: endTime });
+      void apply({ width, lookback: seekToNow ? 0 : Math.max(0, max - endTime) }, endTime);
+    else void apply({ from: endTime - width, to: endTime }, endTime);
   }
   return (
     <details className="observation-range" open>
@@ -218,6 +225,7 @@ export function RangeControl({
               setPreview(null);
               setError("");
               pending.current?.abort();
+              setPendingEnd(null);
               onChange(null);
             }}
           >
