@@ -28,6 +28,11 @@ it.each([
   "from=2024-01-01&to=2024-01-01",
   "from=2024-01-01&to=2025-01-01",
   "from=invalid&to=2024-01-01",
+  "from=2024-02-30T00:00:00.000Z&to=2024-03-02T00:00:00.000Z",
+  "from=2024-02-29&to=2024-02-30",
+  "from=2023-02-29&to=2023-03-02",
+  "from=2024-04-29&to=2024-04-31",
+  "from=2999-01-01&to=2999-01-02",
 ])("rejects invalid bounds before querying THQ: %s", async (search) => {
   const upstream = vi.fn();
   vi.stubGlobal("fetch", upstream);

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { HOUR, MAX_WIDTH, type ObservationRange } from "../observationRange";
+import { useEffect, useRef, useState } from "react";
+import { HOUR, MAX_WIDTH, parseObservationDate, type ObservationRange } from "../observationRange";
 
 function localInput(time: number) {
   const date = new Date(time);
@@ -21,30 +21,65 @@ export function RangeControl({
   const [to, setTo] = useState("");
   const [preview, setPreview] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [anchor, setAnchor] = useState(0);
+  const pending = useRef<AbortController | null>(null);
+  const [clock, setClock] = useState<{ time: number; received: number } | null>(null);
+  const [wallTime, setWallTime] = useState(0);
+  const [dragMax, setDragMax] = useState<number | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    if (!clock || !range) return;
+    const tick = () => setWallTime(clock.time + Math.floor(performance.now() - clock.received));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [clock, range]);
   const width = range ? range.to - range.from : 12 * HOUR;
-  const end = preview ?? range?.to ?? now;
-  const max = Math.max(anchor, range?.to ?? now);
+  const max = dragMax ?? (range ? Math.max(wallTime, range.to) : now);
+  const end = preview ?? range?.to ?? max;
   const min = Math.min(max - Math.max(48 * HOUR, width * 2), (range?.to ?? max) - width);
   const zone = now ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
-  function apply(start: number, finish: number) {
-    if (!(start < finish && finish <= Date.now() && finish - start <= MAX_WIDTH)) {
-      setError("開始は終了より前、終了は現在まで、期間幅は90日以内で指定してください。");
-      return;
+
+  async function apply(selection: ObservationRange | { width: number; lookback: number }) {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    try {
+      const response = await fetch("/api/observation-time", {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error();
+      const time: number = await response.json();
+      if (!Number.isSafeInteger(time)) throw new Error();
+      if (controller.signal.aborted) return;
+      setClock({ time, received: performance.now() });
+      setWallTime(time);
+      // Resolve relative endpoints once. All data requests receive these same absolute bounds.
+      const finish = "lookback" in selection ? time - selection.lookback : selection.to;
+      const start = "width" in selection ? finish - selection.width : selection.from;
+      if (!(start < finish && finish <= time && finish - start <= MAX_WIDTH)) {
+        setError("開始は終了より前、終了は現在まで、期間幅は90日以内で指定してください。");
+        return;
+      }
+      setError("");
+      setFrom(localInput(start));
+      setTo(localInput(finish));
+      onChange({ from: start, to: finish });
+    } catch {
+      if (!controller.signal.aborted)
+        setError("サーバー時刻を取得できませんでした。もう一度お試しください。");
     }
-    setError("");
-    setPreview(null);
-    setFrom(localInput(start));
-    setTo(localInput(finish));
-    setAnchor(Date.now());
-    onChange({ from: start, to: finish });
   }
   function recent(n: number) {
-    const finish = Date.now();
-    apply(finish - n * HOUR, finish);
+    void apply({ width: Math.round(n * HOUR), lookback: 0 });
   }
-  function commit(endTime: number) {
-    if (preview !== null) apply(endTime - width, endTime);
+  function commit(endTime: number, seekToNow = false) {
+    setDragMax(null);
+    if (preview === null) return;
+    setPreview(null);
+    if (seekToNow || !range)
+      void apply({ width, lookback: seekToNow ? 0 : Math.max(0, max - endTime) });
+    else void apply({ from: endTime - width, to: endTime });
   }
   return (
     <details className="observation-range" open>
@@ -109,7 +144,7 @@ export function RangeControl({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              apply(Date.parse(from), Date.parse(to));
+              void apply({ from: parseObservationDate(from), to: parseObservationDate(to) });
             }}
           >
             <label>
@@ -144,10 +179,14 @@ export function RangeControl({
             step="any"
             value={end}
             aria-valuetext={end ? stamp(end - width) + " — " + stamp(end) : ""}
+            onPointerDown={() => setDragMax(max)}
             onChange={(e) => setPreview(Number(e.target.value))}
             onPointerUp={(e) => commit(Number(e.currentTarget.value))}
             onBlur={(e) => commit(Number(e.currentTarget.value))}
-            onPointerCancel={() => setPreview(null)}
+            onPointerCancel={() => {
+              setPreview(null);
+              setDragMax(null);
+            }}
             onKeyDown={(e) => {
               const delta: Record<string, number> = {
                 ArrowLeft: -1,
@@ -166,7 +205,7 @@ export function RangeControl({
                 setPreview(t);
               }
             }}
-            onKeyUp={(e) => commit(Number(e.currentTarget.value))}
+            onKeyUp={(e) => commit(Number(e.currentTarget.value), e.key === "End")}
           />
         </label>
         <div className="range-scale">
@@ -178,6 +217,7 @@ export function RangeControl({
             onClick={() => {
               setPreview(null);
               setError("");
+              pending.current?.abort();
               onChange(null);
             }}
           >

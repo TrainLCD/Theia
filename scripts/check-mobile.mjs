@@ -151,10 +151,20 @@ try {
         },
       });
     });
+    // The device runs a minute ahead of the THQ proxy.
+    await page.evaluate(() => {
+      const realNow = Date.now.bind(Date);
+      Date.now = () => realNow() + 60000;
+    });
+    const serverClock = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/observation-time",
+    );
     await page.getByRole("button", { name: "6時間", exact: true }).click();
     await page.getByText("履歴専用端末", { exact: true }).first().waitFor({ state: "attached" });
     assert.equal(await page.getByText("テスト端末", { exact: true }).count(), 0);
     assert.equal(await page.getByText("LIVE", { exact: true }).count(), 0);
+    assert.equal(ranges[0].to, await (await serverClock).json());
+    assert.equal(ranges[0].to - ranges[0].from, 6 * 3600000);
     await page.route("**/api/thq-ride-history?*history-session*", (route) => {
       const params = new URL(route.request().url()).searchParams;
       assert.equal(Date.parse(params.get("from")), ranges[0].from);
@@ -171,6 +181,19 @@ try {
     await page.getByRole("button", { name: "乗車詳細（磁場・気圧）" }).click();
     await page.getByText("990 hPa", { exact: true }).first().waitFor();
     assert.equal(await page.getByText("1001.25 hPa", { exact: true }).count(), 0);
+    const freezeRequest = page.waitForRequest(
+      (r) => new URL(r.url()).pathname === "/api/thq-freezes",
+    );
+    await page.route("**/api/thq-freezes?*", (route) =>
+      route.fulfill({ json: { freezes: [], sessions: [], summary: [], lines: [] } }),
+    );
+    if (mobile) await picker.selectOption("freeze");
+    else await page.getByRole("button", { name: "位置ログ欠落", exact: true }).click();
+    const freezeParams = new URL((await freezeRequest).url()).searchParams;
+    assert.equal(Date.parse(freezeParams.get("from")), ranges[0].from);
+    assert.equal(Date.parse(freezeParams.get("to")), ranges[0].to);
+    if (mobile) await picker.selectOption("network");
+    else await tab.click();
     const seek = page.getByRole("slider", { name: "表示する時間帯" });
     const box = await seek.boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= width + 1);

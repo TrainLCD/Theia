@@ -1,3 +1,4 @@
+import { parseObservationDate } from "../../src/observationRange";
 import type {
   FreezeLineLabel,
   FreezePayload,
@@ -69,9 +70,9 @@ export function parseFreezeQuery(
 ): { filter: FreezeFilter } | { error: string } {
   const toRaw = str(input, "to");
   const fromRaw = str(input, "from");
-  const to = toRaw != null ? Date.parse(toRaw) : now;
+  const to = toRaw != null ? parseObservationDate(toRaw) : now;
   if (Number.isNaN(to)) return { error: `invalid "to": ${toRaw}` };
-  const from = fromRaw != null ? Date.parse(fromRaw) : to - DEFAULT_WINDOW_MS;
+  const from = fromRaw != null ? parseObservationDate(fromRaw) : to - DEFAULT_WINDOW_MS;
   if (Number.isNaN(from)) return { error: `invalid "from": ${fromRaw}` };
   if (from >= to) return { error: '"from" must be earlier than "to"' };
   if (to - from > MAX_WINDOW_MS) return { error: "the time range must be at most 90 days" };
