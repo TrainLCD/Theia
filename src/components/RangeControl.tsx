@@ -25,19 +25,44 @@ export function RangeControl({
   const pending = useRef<AbortController | null>(null);
   const [clock, setClock] = useState<{ time: number; received: number } | null>(null);
   const [wallTime, setWallTime] = useState(0);
-  const [dragMax, setDragMax] = useState<number | null>(null);
+  const [dragBounds, setDragBounds] = useState<{ min: number; max: number } | null>(null);
+  const live = range === null;
+  // Anchor live seeks to the server even if the workstation clock is skewed.
+  useEffect(() => {
+    if (!live) return;
+    const controller = new AbortController();
+    void fetch("/api/observation-time", {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const time: number = await response.json();
+        if (!Number.isSafeInteger(time)) throw new Error();
+        if (!controller.signal.aborted) {
+          setClock({ time, received: performance.now() });
+          setWallTime(time);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError("時刻を取得できませんでした。直近の期間を選択して再試行してください。");
+      });
+    return () => controller.abort();
+  }, [live]);
   useEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
-    if (!clock || !range) return;
+    if (!clock) return;
     const tick = () => setWallTime(clock.time + Math.floor(performance.now() - clock.received));
     tick();
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [clock, range]);
+  }, [clock]);
   const width = range ? range.to - range.from : 12 * HOUR;
-  const max = dragMax ?? (range ? Math.max(wallTime, range.to) : now);
+  const max = dragBounds?.max ?? (clock ? Math.max(wallTime, range?.to ?? 0) : (range?.to ?? now));
   const end = preview ?? pendingEnd ?? range?.to ?? max;
-  const min = Math.min(max - Math.max(48 * HOUR, width * 2), (range?.to ?? max) - width);
+  const min =
+    dragBounds?.min ?? Math.min(max - Math.max(48 * HOUR, width * 2), (range?.to ?? max) - width);
   const zone = now ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
 
   async function apply(
@@ -81,7 +106,7 @@ export function RangeControl({
     void apply({ width: Math.round(n * HOUR), lookback: 0 });
   }
   function commit(endTime: number, seekToNow = false) {
-    setDragMax(null);
+    setDragBounds(null);
     if (preview === null) return;
     setPreview(null);
     if (seekToNow || !range)
@@ -186,13 +211,23 @@ export function RangeControl({
             step="any"
             value={end}
             aria-valuetext={end ? stamp(end - width) + " — " + stamp(end) : ""}
-            onPointerDown={() => setDragMax(max)}
-            onChange={(e) => setPreview(Number(e.target.value))}
-            onPointerUp={(e) => commit(Number(e.currentTarget.value))}
+            disabled={live && !clock}
+            onPointerDown={() => setDragBounds({ min, max })}
+            onChange={(e) => {
+              const finish = Math.round(Number(e.target.value));
+              pending.current?.abort();
+              setPendingEnd(null);
+              setPreview(null);
+              setError("");
+              setFrom(localInput(finish - width));
+              setTo(localInput(finish));
+              onChange({ from: finish - width, to: finish });
+            }}
+            onPointerUp={() => setDragBounds(null)}
             onBlur={(e) => commit(Number(e.currentTarget.value))}
             onPointerCancel={() => {
               setPreview(null);
-              setDragMax(null);
+              setDragBounds(null);
             }}
             onKeyDown={(e) => {
               const delta: Record<string, number> = {

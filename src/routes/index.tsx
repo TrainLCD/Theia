@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useSettledRange } from "#/useSettledRange";
 import { RangeControl } from "#/components/RangeControl";
 import type { ObservationRange } from "#/observationRange";
 import { BatteryView } from "#/components/BatteryView";
@@ -42,9 +43,10 @@ function Home() {
   // 上流の欠落検出クエリは重いので、タブを一度開くまで取得しない。
   // 一度開いたら以降は常に有効にして、タブを行き来しても再取得しないようにする。
   const [freezeEnabled, setFreezeEnabled] = useState(false);
+  const ready = useSettledRange(range);
   const freeze = useThqFreezes(
     range ? { ...freezeQuery, windowMs: range.to - range.from } : freezeQuery,
-    freezeEnabled,
+    freezeEnabled && ready,
     undefined,
     range?.to,
   );
@@ -123,10 +125,7 @@ function Home() {
           }}
           counts={{ normal: kpi.normal, warn: kpi.warn, err: kpi.err }}
         />
-        <div
-          key={range ? range.from + "/" + range.to : "live"}
-          style={{ flex: 1, minHeight: 0, position: "relative" }}
-        >
+        <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
           {view === "network" && (
             <NetworkView
               range={range}

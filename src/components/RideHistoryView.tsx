@@ -1,3 +1,4 @@
+import { useSettledRange } from "../useSettledRange";
 import { rangeParams, type ObservationRange } from "../observationRange";
 import { useEffect, useState } from "react";
 import type { ArrivalDecision, RideHistory } from "../rideHistory";
@@ -145,8 +146,26 @@ export function RideHistoryView({
   sessionId: string;
   range?: ObservationRange | null;
 }) {
-  const [history, setHistory] = useState<RideHistory | null>(null);
+  const ready = useSettledRange(range ?? null);
+  const [result, setResult] = useState<{
+    sessionId: string;
+    range: typeof range;
+    data: RideHistory;
+  } | null>(null);
+  const matching = result?.sessionId === sessionId && result.range === range;
+  let history = matching ? result.data : null;
+  if (!matching && range && result?.sessionId === sessionId) {
+    const includes = (time: number) => range.from <= time && time < range.to;
+    history = {
+      settings: result.data.settings?.filter((row) => includes(row.timestamp)) ?? null,
+      pressure: result.data.pressure?.filter((row) => includes(row.timestamp)) ?? null,
+      decisions:
+        result.data.decisions?.filter((row) => includes(Date.parse(row.occurredAt))) ?? null,
+    };
+  }
   useEffect(() => {
+    if (!ready) return;
+    const setHistory = (data: RideHistory) => setResult({ sessionId, range, data });
     const controller = new AbortController();
     async function load() {
       try {
@@ -166,16 +185,15 @@ export function RideHistoryView({
     }
     void load();
     return () => controller.abort();
-  }, [sessionId, range]);
+  }, [sessionId, range, ready]);
   return (
     <section className="min-w-0 rounded-lg border border-[#22324f] p-4">
       <h3 className="font-semibold">乗車の観測・判定履歴</h3>
       <p className="mb-3 text-xs text-[#aebdd2]">
         直近100件の履歴から表示。センサー時刻は端末起動からの経過時間。— は記録なし。
       </p>
-      {!history ? (
-        <p role="status">履歴を取得中…</p>
-      ) : (
+      {!matching && <p role="status">履歴を取得中…</p>}
+      {history && (
         <>
           <SensorSummary history={history} />
           <h4 className="font-semibold">IMU 設定の観測履歴</h4>

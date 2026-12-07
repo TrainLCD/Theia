@@ -42,6 +42,8 @@ export function NetworkView({
   triage,
   onSelectTrain,
 }: NetworkViewProps) {
+  const [desktopSession, setDesktopSession] = useState<string | null>(null);
+  const [mobileSession, setMobileSession] = useState<string | null>(null);
   return (
     <div className="split-view network-view">
       <div
@@ -70,6 +72,8 @@ export function NetworkView({
           <LineStrip
             key={ln.meta.id}
             range={range}
+            openSession={mobileSession}
+            setOpenSession={setMobileSession}
             ln={ln}
             sel={sel}
             triage={triage}
@@ -109,7 +113,16 @@ export function NetworkView({
           >
             選択端末
           </div>
-          {sel ? <SelectedDevicePanel range={range} sel={sel} /> : <SelectedDevicePlaceholder />}
+          {sel ? (
+            <SelectedDevicePanel
+              range={range}
+              sel={sel}
+              openSession={desktopSession}
+              setOpenSession={setDesktopSession}
+            />
+          ) : (
+            <SelectedDevicePlaceholder />
+          )}
         </div>
         <AlertFeed alerts={alerts} triage={triage} />
       </aside>
@@ -136,12 +149,16 @@ function EmptyState() {
 }
 
 function LineStrip({
+  openSession,
+  setOpenSession,
   range,
   ln,
   sel,
   triage,
   onSelectTrain,
 }: {
+  openSession: string | null;
+  setOpenSession: (session: string | null) => void;
   range: ObservationRange | null;
   ln: LineView;
   sel: TrainView | null;
@@ -222,7 +239,14 @@ function LineStrip({
                 </span>
                 <ChevronDown size={16} aria-hidden="true" />
               </button>
-              {expanded && <SelectedDevicePanel range={range} sel={tr} />}
+              {expanded && (
+                <SelectedDevicePanel
+                  range={range}
+                  sel={tr}
+                  openSession={openSession}
+                  setOpenSession={setOpenSession}
+                />
+              )}
             </div>
           );
         })}
@@ -573,8 +597,17 @@ function DeviceChip({
   );
 }
 
-function SelectedDevicePanel({ sel, range }: { sel: TrainView; range: ObservationRange | null }) {
-  const [openSession, setOpenSession] = useState<string | null>(null);
+function SelectedDevicePanel({
+  sel,
+  range,
+  openSession,
+  setOpenSession,
+}: {
+  sel: TrainView;
+  range: ObservationRange | null;
+  openSession: string | null;
+  setOpenSession: (session: string | null) => void;
+}) {
   return (
     <div
       className="device-detail"
