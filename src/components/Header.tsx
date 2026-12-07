@@ -82,11 +82,6 @@ export function Header({ kpis, clock, dateStr }: HeaderProps) {
         </div>
         <div style={{ fontSize: 10.5, color: "#6b7d9c" }}>{dateStr}</div>
       </div>
-      <form method="post" action="/logout">
-        <button className="logout" type="submit">
-          ログアウト
-        </button>
-      </form>
     </header>
   );
 }
