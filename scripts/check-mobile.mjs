@@ -125,6 +125,103 @@ try {
         "Ride history must scroll inside the sidebar",
       );
     }
+    if (mobile) await picker.selectOption("network");
+    const ranges = [];
+    await page.route("**/api/thq-snapshot?*", (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const from = Date.parse(params.get("from"));
+      const to = Date.parse(params.get("to"));
+      ranges.push({ from, to });
+      return route.fulfill({
+        json: {
+          messages:
+            ranges.length === 1
+              ? [
+                  {
+                    type: "location_update",
+                    device: "履歴専用端末",
+                    session_id: "history-session",
+                    line_id: 1,
+                    state: "moving",
+                    coords: { latitude: 35.6, longitude: 139.7, speed: 10, accuracy: 5 },
+                    timestamp: from,
+                  },
+                ]
+              : [],
+        },
+      });
+    });
+    // The device runs a minute ahead of the THQ proxy.
+    await page.evaluate(() => {
+      const realNow = Date.now.bind(Date);
+      Date.now = () => realNow() + 60000;
+    });
+    const serverClock = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/observation-time",
+    );
+    await page.getByRole("button", { name: "6時間", exact: true }).click();
+    await page.getByText("履歴専用端末", { exact: true }).first().waitFor({ state: "attached" });
+    assert.equal(await page.getByText("テスト端末", { exact: true }).count(), 0);
+    assert.equal(await page.getByText("LIVE", { exact: true }).count(), 0);
+    assert.equal(ranges[0].to, await (await serverClock).json());
+    assert.equal(ranges[0].to - ranges[0].from, 6 * 3600000);
+    await page.route("**/api/thq-ride-history?*history-session*", (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      assert.equal(Date.parse(params.get("from")), ranges[0].from);
+      assert.equal(Date.parse(params.get("to")), ranges[0].to);
+      return route.fulfill({
+        json: {
+          pressure: [{ timestamp: ranges[0].from, properties: { pressureHpa: 990 } }],
+          decisions: [],
+          settings: [],
+        },
+      });
+    });
+    await page.getByRole("button", { name: /履歴専用端末/ }).click();
+    await page.getByRole("button", { name: "乗車詳細（磁場・気圧）" }).click();
+    await page.getByText("990 hPa", { exact: true }).first().waitFor();
+    assert.equal(await page.getByText("1001.25 hPa", { exact: true }).count(), 0);
+    const freezeRequest = page.waitForRequest(
+      (r) => new URL(r.url()).pathname === "/api/thq-freezes",
+    );
+    await page.route("**/api/thq-freezes?*", (route) =>
+      route.fulfill({ json: { freezes: [], sessions: [], summary: [], lines: [] } }),
+    );
+    if (mobile) await picker.selectOption("freeze");
+    else await page.getByRole("button", { name: "位置ログ欠落", exact: true }).click();
+    const freezeParams = new URL((await freezeRequest).url()).searchParams;
+    assert.equal(Date.parse(freezeParams.get("from")), ranges[0].from);
+    assert.equal(Date.parse(freezeParams.get("to")), ranges[0].to);
+    if (mobile) await picker.selectOption("network");
+    else await tab.click();
+    const seek = page.getByRole("slider", { name: "表示する時間帯" });
+    const box = await seek.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
+    if (mobile) await seek.tap({ position: { x: 10, y: 12 } });
+    else {
+      await seek.focus();
+      await page.keyboard.down("ArrowLeft");
+      await page.keyboard.down("ArrowLeft");
+      assert.equal(ranges.length, 1);
+      await page.keyboard.up("ArrowLeft");
+    }
+    await page.getByText("対象期間に観測記録はありません").waitFor();
+    assert.equal(ranges.length, 2);
+    assert.ok(ranges[1].to < ranges[0].to);
+    assert.ok(ranges.every((r) => r.to - r.from === 6 * 3600000));
+    await page.getByRole("button", { name: "期間指定" }).click();
+    await page.getByLabel("開始日時").fill("2024-02-29T23:00");
+    await page.getByLabel("終了日時（含まず）").fill("2024-02-29T22:00");
+    await page.getByRole("button", { name: "適用", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "開始は終了より前" }).waitFor();
+    assert.equal(ranges.length, 2);
+    await page.getByLabel("終了日時（含まず）").fill("2024-03-01T01:00");
+    const loaded = page.waitForResponse((r) => r.url().includes("/api/thq-snapshot?"));
+    await page.getByRole("button", { name: "適用", exact: true }).click();
+    await loaded;
+    assert.equal(ranges[2].to - ranges[2].from, 7200000);
+    await page.getByRole("button", { name: "最新に戻る" }).click();
+    await page.getByText("テスト端末", { exact: true }).first().waitFor({ state: "attached" });
     await page.route("**/api/thq-stop-comparison?*", (route) =>
       route.fulfill({ json: { summary: { totalSegments: 0 } } }),
     );

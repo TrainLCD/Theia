@@ -1,3 +1,4 @@
+import { parseRange, rangeParams } from "../../src/observationRange";
 import { defineHandler } from "nitro";
 import type {
   ArrivalDecision,
@@ -9,8 +10,8 @@ import { THQ_GRAPHQL_URL, THQ_OBSERVER_TOKEN } from "../utils/thqAuth";
 
 const interactionQuery = (
   eventName: "imu_settings_observed" | "barometer_observed",
-) => `query RideObservations($id: String!) {
-  rows: interactionEvents(sessionId: $id, eventName: "${eventName}", limit: 100) {
+) => `query RideObservations($id: String!, $from: DateTime, $to: DateTime) {
+  rows: interactionEvents(sessionId: $id, from: $from, to: $to, eventName: "${eventName}", limit: 100) {
     id timestamp properties
   }
 }`;
@@ -21,15 +22,20 @@ function decisionsQuery(diagnostics: boolean, barometer: boolean) {
   const evidence = `holdReason fixSpeedMps evidence { phase sensorMs magneticGuidance
     ${barometer ? pressure : ""} observation { baseline magnetic guardedRestart stopProbability
     magneticObserved magneticSd vetoEvidence guardedMagneticVeto } }`;
-  return `query RideDecisions($id: String!) { rows: imuArrivalDecisions(sessionId: $id, limit: 100) {
+  return `query RideDecisions($id: String!, $from: DateTime, $to: DateTime) { rows: imuArrivalDecisions(sessionId: $id, from: $from, to: $to, limit: 100) {
     ${base} ${diagnostics ? evidence : ""} } }`;
 }
 
-async function read<T>(query: string, id: string, signal: AbortSignal) {
+async function read<T>(
+  query: string,
+  id: string,
+  signal: AbortSignal,
+  bounds: Record<string, string>,
+) {
   const response = await fetch(THQ_GRAPHQL_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${THQ_OBSERVER_TOKEN}` },
-    body: JSON.stringify({ query, variables: { id } }),
+    body: JSON.stringify({ query, variables: { id, ...bounds } }),
     signal,
   });
   if (!response.ok && response.status !== 400) throw new Error("THQ unavailable");
@@ -55,6 +61,8 @@ async function read<T>(query: string, id: string, signal: AbortSignal) {
 export default defineHandler(async (event): Promise<RideHistory> => {
   const id = event.url.searchParams.get("sessionId")?.trim();
   if (!id || !THQ_OBSERVER_TOKEN) return { settings: null, decisions: null, pressure: null };
+  const range = parseRange(event.url.searchParams);
+  const bounds = range ? rangeParams(range) : {};
   const signal = AbortSignal.timeout(15_000);
   async function decisions(session: string) {
     for (const [diagnostics, barometer] of [
@@ -66,16 +74,19 @@ export default defineHandler(async (event): Promise<RideHistory> => {
         decisionsQuery(diagnostics, barometer),
         session,
         signal,
+        bounds,
       );
       if (rows) return rows;
     }
     return null;
   }
   const [settings, pressureRows, rows] = await Promise.all([
-    read<SettingObservation>(interactionQuery("imu_settings_observed"), id, signal).catch(
+    read<SettingObservation>(interactionQuery("imu_settings_observed"), id, signal, bounds).catch(
       () => null,
     ),
-    read<PressureObservation>(interactionQuery("barometer_observed"), id, signal).catch(() => null),
+    read<PressureObservation>(interactionQuery("barometer_observed"), id, signal, bounds).catch(
+      () => null,
+    ),
     decisions(id).catch(() => null),
   ]);
   return {

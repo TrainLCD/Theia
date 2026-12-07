@@ -1,9 +1,10 @@
+import type { ObservationRange } from "../observationRange";
 import { RideHistoryView } from "./RideHistoryView";
 import { useEffect, useState } from "react";
 import type { StopComparisonResult, StopComparisonSummary } from "../stopComparison";
 import { useViewSetting } from "../useViewSetting";
 
-export function MagneticView() {
+export function MagneticView({ range = null }: { range?: ObservationRange | null }) {
   const [sessionIds, setSessionIds] = useViewSetting<string[]>("magnetic.sessionIds", []);
   const [submission, setSubmission] = useState(0);
   const [draft, setDraft] = useState(() => sessionIds.join(", "));
@@ -26,9 +27,9 @@ export function MagneticView() {
         }
       }
     }
-    void load();
+    if (!range) void load();
     return () => controller.abort();
-  }, [sessionIds]);
+  }, [sessionIds, range]);
 
   return (
     <section className="absolute inset-0 overflow-auto px-[18px] py-4 text-sm">
@@ -69,7 +70,9 @@ export function MagneticView() {
         <div className="break-all text-xs text-[#aebdd2]">
           集計対象　{sessionIds.length ? sessionIds.join("、") : "全乗車"}
         </div>
-        {result === null ? (
+        {range ? (
+          <p>停車判定の比較集計は全期間のみ対応しています。</p>
+        ) : result === null ? (
           <p role="status">集計中…</p>
         ) : "error" in result ? (
           <p role="alert" className="text-[#f2b8b8]">
@@ -81,7 +84,11 @@ export function MagneticView() {
           <Comparison summary={result.summary} />
         )}
         {sessionIds.length === 1 ? (
-          <RideHistoryView key={`${sessionIds[0]}:${submission}`} sessionId={sessionIds[0]} />
+          <RideHistoryView
+            key={`${sessionIds[0]}:${submission}`}
+            range={range}
+            sessionId={sessionIds[0]}
+          />
         ) : (
           <p className="text-xs text-[#aebdd2]">
             乗車セッション ID を 1 件指定すると、磁場・気圧の観測、IMU

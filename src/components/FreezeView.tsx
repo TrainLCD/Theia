@@ -10,6 +10,7 @@ import type {
 import { useViewSetting } from "../useViewSetting";
 
 export interface FreezeViewProps {
+  fixedRange?: boolean;
   freeze: FreezeState;
   query: FreezeQuery;
   onChangeQuery: (next: FreezeQuery) => void;
@@ -101,7 +102,13 @@ function fmtBuild(row: {
   return [row.appVersion, row.platform, row.channel].filter(Boolean).join(" · ") || "—";
 }
 
-export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: FreezeViewProps) {
+export function FreezeView({
+  freeze,
+  query,
+  onChangeQuery,
+  lineMetadata,
+  fixedRange,
+}: FreezeViewProps) {
   const [pane, setPane] = useViewSetting<Pane>("freeze.pane", "summary");
   // THQ は欠落 0 件のセッション・グループも返す (ビルド間比較で「出てこない」と
   // 「欠落が無かった」を区別するため)。既定では畳んでおき、比較したいときだけ出す。
@@ -208,13 +215,17 @@ export function FreezeView({ freeze, query, onChangeQuery, lineMetadata }: Freez
           gap: 9,
         }}
       >
-        <FilterRow label="期間">
-          <PresetGroup
-            options={WINDOW_PRESETS.map((p) => ({ label: p.label, value: p.ms }))}
-            value={query.windowMs}
-            onSelect={(windowMs) => patch({ windowMs })}
-          />
-        </FilterRow>
+        {fixedRange ? (
+          <p>選択中の観測期間で集計</p>
+        ) : (
+          <FilterRow label="期間">
+            <PresetGroup
+              options={WINDOW_PRESETS.map((p) => ({ label: p.label, value: p.ms }))}
+              value={query.windowMs}
+              onSelect={(windowMs) => patch({ windowMs })}
+            />
+          </FilterRow>
+        )}
         <FilterRow label="欠落しきい値">
           <PresetGroup
             options={GAP_PRESETS.map((p) => ({ label: p.label, value: p.ms }))}

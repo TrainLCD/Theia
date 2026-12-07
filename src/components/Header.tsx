@@ -10,11 +10,12 @@ export interface HeaderProps {
     avgMeters: number;
     avgSpeed: number;
   };
+  historical?: boolean;
   clock: string;
   dateStr: string;
 }
 
-export function Header({ kpis, clock, dateStr }: HeaderProps) {
+export function Header({ kpis, clock, dateStr, historical }: HeaderProps) {
   return (
     <header
       className="dashboard-header"
@@ -72,7 +73,7 @@ export function Header({ kpis, clock, dateStr }: HeaderProps) {
         </KpiBlock>
       </div>
       <div className="wide-only" style={{ flex: 1 }} />
-      <LiveIndicator />
+      {!historical && <LiveIndicator />}
       <div style={{ textAlign: "right", lineHeight: 1.15 }}>
         <div
           className="font-mono"

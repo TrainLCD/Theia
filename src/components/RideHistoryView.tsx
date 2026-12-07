@@ -1,3 +1,4 @@
+import { rangeParams, type ObservationRange } from "../observationRange";
 import { useEffect, useState } from "react";
 import type { ArrivalDecision, RideHistory } from "../rideHistory";
 
@@ -137,15 +138,24 @@ function Decision({ row }: { row: ArrivalDecision }) {
   );
 }
 
-export function RideHistoryView({ sessionId }: { sessionId: string }) {
+export function RideHistoryView({
+  sessionId,
+  range,
+}: {
+  sessionId: string;
+  range?: ObservationRange | null;
+}) {
   const [history, setHistory] = useState<RideHistory | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
       try {
-        const res = await fetch(`/api/thq-ride-history?${new URLSearchParams({ sessionId })}`, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          `/api/thq-ride-history?${new URLSearchParams({ sessionId, ...(range ? rangeParams(range) : {}) })}`,
+          {
+            signal: controller.signal,
+          },
+        );
         if (!res.ok) throw new Error();
         const data: RideHistory = await res.json();
         if (!controller.signal.aborted) setHistory(data);
@@ -156,7 +166,7 @@ export function RideHistoryView({ sessionId }: { sessionId: string }) {
     }
     void load();
     return () => controller.abort();
-  }, [sessionId]);
+  }, [sessionId, range]);
   return (
     <section className="min-w-0 rounded-lg border border-[#22324f] p-4">
       <h3 className="font-semibold">乗車の観測・判定履歴</h3>

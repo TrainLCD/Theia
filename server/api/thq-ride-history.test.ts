@@ -11,13 +11,19 @@ afterEach(() => vi.unstubAllGlobals());
 it.each(["barometer", "legacy", "current", "unauthorized"])(
   "照会先の契約に応じて乗車履歴を取得する %s",
   async (schema) => {
+    // 旧スキーマではフォールバック後の判定クエリにも期間を引き継ぐ。
+    const bounds =
+      schema === "legacy"
+        ? { from: "2024-03-01T00:00:00.000Z", to: "2024-03-01T01:00:00.000Z" }
+        : undefined;
     const queries: string[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url, init) => {
         expect(init.headers.Authorization).toBe("Bearer fixture");
         const { query, variables } = JSON.parse(init.body);
-        expect(variables).toEqual({ id: "synthetic" });
+        expect(variables).toEqual({ id: "synthetic", ...bounds });
+        if (bounds) expect(query).toContain("from: $from, to: $to");
         if (query.includes('eventName: "barometer_observed"'))
           return Response.json({
             data: {
@@ -42,7 +48,11 @@ it.each(["barometer", "legacy", "current", "unauthorized"])(
         return Response.json({ data: { rows: [{ outcome: "ARRIVAL_HELD", etaSeconds: 0 }] } });
       }),
     );
-    const data = await handler(mockEvent("/api/thq-ride-history?sessionId=synthetic"));
+    const data = await handler(
+      mockEvent(
+        "/api/thq-ride-history?" + new URLSearchParams({ sessionId: "synthetic", ...bounds }),
+      ),
+    );
     expect(data.pressure?.[0]?.properties?.rangeHpa).toBe(0);
     expect(data.settings?.map((row) => row.properties?.sequence)).toEqual([2, 1]);
     expect(data.decisions).toEqual(

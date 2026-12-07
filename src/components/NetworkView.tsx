@@ -1,3 +1,4 @@
+import type { ObservationRange } from "../observationRange";
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import type {
@@ -24,6 +25,7 @@ function travelBorderRadius(dir: TravelDir, nose: number, tail: number): string 
 }
 
 export interface NetworkViewProps {
+  range: ObservationRange | null;
   linesView: LineView[];
   sel: TrainView | null;
   alerts: FormattedAlert[];
@@ -32,7 +34,14 @@ export interface NetworkViewProps {
   onSelectTrain: (id: string | null) => void;
 }
 
-export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: NetworkViewProps) {
+export function NetworkView({
+  range,
+  linesView,
+  sel,
+  alerts,
+  triage,
+  onSelectTrain,
+}: NetworkViewProps) {
   return (
     <div className="split-view network-view">
       <div
@@ -60,6 +69,7 @@ export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: N
         {linesView.map((ln) => (
           <LineStrip
             key={ln.meta.id}
+            range={range}
             ln={ln}
             sel={sel}
             triage={triage}
@@ -99,7 +109,7 @@ export function NetworkView({ linesView, sel, alerts, triage, onSelectTrain }: N
           >
             選択端末
           </div>
-          {sel ? <SelectedDevicePanel sel={sel} /> : <SelectedDevicePlaceholder />}
+          {sel ? <SelectedDevicePanel range={range} sel={sel} /> : <SelectedDevicePlaceholder />}
         </div>
         <AlertFeed alerts={alerts} triage={triage} />
       </aside>
@@ -120,17 +130,19 @@ function EmptyState() {
         lineHeight: 1.7,
       }}
     >
-      端末イベント受信待ち
+      表示できる端末の観測記録はありません
     </div>
   );
 }
 
 function LineStrip({
+  range,
   ln,
   sel,
   triage,
   onSelectTrain,
 }: {
+  range: ObservationRange | null;
   ln: LineView;
   sel: TrainView | null;
   triage: Map<string, TriageJudgement>;
@@ -210,7 +222,7 @@ function LineStrip({
                 </span>
                 <ChevronDown size={16} aria-hidden="true" />
               </button>
-              {expanded && <SelectedDevicePanel sel={tr} />}
+              {expanded && <SelectedDevicePanel range={range} sel={tr} />}
             </div>
           );
         })}
@@ -561,7 +573,7 @@ function DeviceChip({
   );
 }
 
-function SelectedDevicePanel({ sel }: { sel: TrainView }) {
+function SelectedDevicePanel({ sel, range }: { sel: TrainView; range: ObservationRange | null }) {
   const [openSession, setOpenSession] = useState<string | null>(null);
   return (
     <div
@@ -650,7 +662,7 @@ function SelectedDevicePanel({ sel }: { sel: TrainView }) {
             乗車詳細（磁場・気圧）
           </button>
           {openSession === sel.sessionId && (
-            <RideHistoryView key={sel.sessionId} sessionId={sel.sessionId} />
+            <RideHistoryView range={range} key={sel.sessionId} sessionId={sel.sessionId} />
           )}
         </div>
       )}

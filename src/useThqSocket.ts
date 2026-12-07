@@ -1,3 +1,4 @@
+import { rangeParams, type ObservationRange } from "./observationRange";
 import { useEffect, useState } from "react";
 import { lineMetaFor, projectToLeftPct } from "./derive";
 import type {
@@ -414,12 +415,36 @@ const SNAPSHOT_BUFFER_CAP = 2000;
 export function useThqDevices(
   path: string = "/api/thq-events",
   snapshotPath: string = "/api/thq-snapshot",
+  range: ObservationRange | null = null,
 ): ThqDevicesState {
   // now は 0 で初期化し、実時刻は useEffect で入れる。
   // 初期レンダーで Date.now() を使うと SSR とクライアントで値がずれて hydration mismatch になる。
   const [state, setState] = useState<ThqDevicesState>(INITIAL);
 
+  const [loadedRange, setLoadedRange] = useState(range);
   useEffect(() => {
+    setLoadedRange(range);
+    if (range) {
+      const controller = new AbortController();
+      const base = { ...INITIAL, now: range.to };
+      setState({ ...base, connection: "connecting" });
+      void fetch(snapshotPath + "?" + new URLSearchParams(rangeParams(range)), {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(SNAPSHOT_TIMEOUT_MS)]),
+      })
+        .then(async (res) => {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const body: ThqSnapshotPayload = await res.json();
+          if (controller.signal.aborted) return;
+          if (body.error) throw new Error(body.error);
+          const next = body.messages.reduce((s, m) => applyMessage(s, m, range.to), base);
+          setState({ ...pruneStaleErrors(next, range.to), connection: "closed" });
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted)
+            setState({ ...base, connection: "error", lastError: String(error) });
+        });
+      return () => controller.abort();
+    }
     setState({ ...INITIAL, connection: "connecting", now: Date.now() });
     const source = new EventSource(path);
 
@@ -520,7 +545,7 @@ export function useThqDevices(
       source.close();
       clearInterval(tickId);
     };
-  }, [path, snapshotPath]);
+  }, [path, snapshotPath, range]);
 
-  return state;
+  return loadedRange === range ? state : { ...INITIAL, now: range?.to ?? 0 };
 }
