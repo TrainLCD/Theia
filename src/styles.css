@@ -463,3 +463,106 @@ body {
   outline: 2px solid #93a4bf;
   outline-offset: 2px;
 }
+
+.observation-range {
+  flex: none;
+  color: #d8e4f2;
+  background: #0c1320;
+  border-bottom: 1px solid #283851;
+  font-size: 13px;
+  max-height: 45dvh;
+  overflow: auto;
+}
+.observation-range summary {
+  cursor: pointer;
+  padding: 7px 16px;
+}
+.observation-range summary b {
+  margin: 0 8px;
+  color: #68dfc9;
+}
+.observation-range summary span,
+.range-scale {
+  font-size: 11px;
+  color: #afbdd2;
+}
+.range-panel {
+  max-width: 760px;
+  padding: 4px 16px 12px;
+  display: grid;
+  gap: 8px;
+}
+.range-actions,
+.range-panel form,
+.range-scale {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.range-panel button,
+.range-panel input:not([type="range"]) {
+  border-radius: 5px;
+  background: #192a40;
+  padding: 5px 8px;
+  color: #e0e9f4;
+  min-height: 32px;
+  color-scheme: dark;
+}
+.range-panel button {
+  cursor: pointer;
+  justify-self: start;
+}
+.range-panel button[aria-pressed="true"] {
+  color: #75e6d2;
+  background: #16433f;
+}
+.range-panel input[type="number"] {
+  width: 5em;
+}
+.range-panel input[type="datetime-local"],
+.range-panel input[type="range"] {
+  display: block;
+  max-width: 100%;
+}
+.range-panel input[type="range"] {
+  width: 100%;
+  height: 26px;
+  accent-color: #68dfc9;
+}
+.range-scale {
+  justify-content: space-between;
+}
+
+.range-panel input[type="range"] {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.range-panel input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: #30415c;
+  border-radius: 4px;
+}
+.range-panel input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 38px;
+  height: 19px;
+  margin-top: -7px;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    #6be2cf 43%,
+    #24564e 43% 46%,
+    #6be2cf 46% 54%,
+    #24564e 54% 57%,
+    #6be2cf 57%
+  );
+}
+.range-panel input[type="range"]::-moz-range-thumb {
+  width: 38px;
+  height: 19px;
+  border: 0;
+  border-radius: 5px;
+  background: #6be2cf;
+}

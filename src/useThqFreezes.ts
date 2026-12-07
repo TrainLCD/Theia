@@ -123,8 +123,10 @@ export function useThqFreezes(
   query: FreezeQuery,
   enabled: boolean,
   path = "/api/thq-freezes",
+  end?: number,
 ): FreezeState {
   const [payload, setPayload] = useState<FreezePayload>(EMPTY);
+  const [resultWindow, setResultWindow] = useState({ end, width: query.windowMs });
   const [loading, setLoading] = useState(false);
   const [fetchedAt, setFetchedAt] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
@@ -157,7 +159,7 @@ export function useThqFreezes(
         speedThresholdKmh,
         requireAppAlive,
       },
-      Date.now(),
+      end ?? Date.now(),
     );
     fetch(`${path}?${search}`, { signal: controller.signal })
       .then(async (res) => {
@@ -165,12 +167,15 @@ export function useThqFreezes(
         return (await res.json()) as FreezePayload;
       })
       .then((body) => {
+        if (controller.signal.aborted) return;
+        setResultWindow({ end, width: windowMs });
         setPayload({ ...EMPTY, ...body });
         setFetchedAt(Date.now());
         setLoading(false);
       })
       .catch((e: unknown) => {
         if (controller.signal.aborted) return;
+        setResultWindow({ end, width: windowMs });
         setPayload({ ...EMPTY, error: e instanceof Error ? e.message : String(e) });
         setFetchedAt(Date.now());
         setLoading(false);
@@ -178,6 +183,7 @@ export function useThqFreezes(
 
     return () => controller.abort();
   }, [
+    end,
     enabled,
     path,
     windowMs,
@@ -190,5 +196,7 @@ export function useThqFreezes(
     reloadKey,
   ]);
 
+  if (resultWindow.end !== end || resultWindow.width !== windowMs)
+    return { ...EMPTY, loading: enabled, fetchedAt: 0, reload };
   return { ...payload, loading, fetchedAt, reload };
 }

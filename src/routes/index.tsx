@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { RangeControl } from "#/components/RangeControl";
+import type { ObservationRange } from "#/observationRange";
 import { BatteryView } from "#/components/BatteryView";
 import { EngineerView } from "#/components/EngineerView";
 import { DEFAULT_FREEZE_QUERY, FreezeView } from "#/components/FreezeView";
@@ -25,12 +27,14 @@ const THQ_EVENTS_PATH = "/api/thq-events";
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
-  const thq = useThqDevices(THQ_EVENTS_PATH);
+  const [range, setRange] = useState<ObservationRange | null>(null);
+  const [view, setView] = useState<View>("network");
+
+  const thq = useThqDevices(THQ_EVENTS_PATH, undefined, range);
   const { devices, alerts, now, lineMetadata } = thq;
   // ログ本文の意味づけ。判定はサーバー経由で後追いに届くので、アラート表示は待たせない。
   const triage = useAlertTriage(alerts);
 
-  const [view, setView] = useState<View>("network");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeLineId, setActiveLineId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -38,7 +42,12 @@ function Home() {
   // 上流の欠落検出クエリは重いので、タブを一度開くまで取得しない。
   // 一度開いたら以降は常に有効にして、タブを行き来しても再取得しないようにする。
   const [freezeEnabled, setFreezeEnabled] = useState(false);
-  const freeze = useThqFreezes(freezeQuery, freezeEnabled);
+  const freeze = useThqFreezes(
+    range ? { ...freezeQuery, windowMs: range.to - range.from } : freezeQuery,
+    freezeEnabled,
+    undefined,
+    range?.to,
+  );
 
   const views = Array.from(devices.values()).map((d) => deriveTrain(d, now, lineMetadata));
   const kpi = computeKpi(views);
@@ -104,6 +113,7 @@ function Home() {
           clock={clock}
           dateStr={dateStr}
         />
+        <RangeControl range={range} onChange={setRange} now={now} />
         <TabNav
           view={view}
           onChangeView={(next) => {
@@ -112,7 +122,10 @@ function Home() {
           }}
           counts={{ normal: kpi.normal, warn: kpi.warn, err: kpi.err }}
         />
-        <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        <div
+          key={range ? range.from + "/" + range.to : "live"}
+          style={{ flex: 1, minHeight: 0, position: "relative" }}
+        >
           {view === "network" && (
             <NetworkView
               linesView={linesView}
@@ -157,17 +170,29 @@ function Home() {
           {view === "battery" && (
             <BatteryView history={thq.batteryHistory} views={views} now={now} />
           )}
-          {view === "magnetic" && <MagneticView />}
+          {view === "magnetic" && <MagneticView range={range} />}
           {view === "freeze" && (
             <FreezeView
               freeze={freeze}
+              fixedRange={!!range}
               query={freezeQuery}
               onChangeQuery={setFreezeQuery}
               lineMetadata={lineMetadata}
             />
           )}
         </div>
-        <LiveStatusBar url={THQ_EVENTS_PATH} socket={thq} />
+        {range ? (
+          <div role="status" className="px-4 py-1 text-xs">
+            {thq.lastError ??
+              (thq.connection === "connecting"
+                ? "履歴を取得中…"
+                : thq.received
+                  ? "履歴表示 · 位置 最大1000件、警告・エラー 各40件、操作500件"
+                  : "対象期間に観測記録はありません")}
+          </div>
+        ) : (
+          <LiveStatusBar url={THQ_EVENTS_PATH} socket={thq} />
+        )}
       </div>
     </ViewSettingsProvider>
   );

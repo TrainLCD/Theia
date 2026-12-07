@@ -1,3 +1,4 @@
+import { rangeParams, type ObservationRange } from "../../src/observationRange";
 import type {
   ThqInteractionEvent,
   ThqLocationUpdate,
@@ -20,20 +21,20 @@ const INTERACTIONS_LIMIT = 500;
 const FETCH_TIMEOUT_MS = 10_000;
 
 // warn / error は単一値フィルタしか受け付けないためエイリアスで 2 回引く。
-const SNAPSHOT_QUERY = `query Snapshot($from: DateTime!, $locLimit: Int!, $logLimit: Int!, $interLimit: Int!) {
-  locations(from: $from, limit: $locLimit) {
+const SNAPSHOT_QUERY = `query Snapshot($from: DateTime!, $to: DateTime, $locLimit: Int!, $logLimit: Int!, $interLimit: Int!) {
+  locations(from: $from, to: $to, limit: $locLimit) {
     id sessionId device state stationId lineId
     coords { latitude longitude accuracy speed }
     timestamp segmentId fromStationId toStationId
     batteryLevel batteryState appVersion platform channel
   }
-  warns: logEvents(from: $from, level: warn, limit: $logLimit) {
+  warns: logEvents(from: $from, to: $to, level: warn, limit: $logLimit) {
     id sessionId device appVersion platform channel timestamp type level message
   }
-  errs: logEvents(from: $from, level: error, limit: $logLimit) {
+  errs: logEvents(from: $from, to: $to, level: error, limit: $logLimit) {
     id sessionId device appVersion platform channel timestamp type level message
   }
-  interactions: interactionEvents(from: $from, limit: $interLimit) {
+  interactions: interactionEvents(from: $from, to: $to, limit: $interLimit) {
     id sessionId device appVersion platform channel timestamp eventName properties
   }
 }`;
@@ -203,7 +204,7 @@ export function buildSnapshotMessages(data: GqlSnapshotData, lineMetas: LineMeta
   return [...lineMetas.map(lineMetaMsg), ...events];
 }
 
-async function doFetchSnapshot(): Promise<ThqSnapshotPayload> {
+async function doFetchSnapshot(range?: ObservationRange): Promise<ThqSnapshotPayload> {
   if (!THQ_OBSERVER_TOKEN) {
     return { messages: [], error: "THQ_OBSERVER_TOKEN is not set" };
   }
@@ -217,7 +218,9 @@ async function doFetchSnapshot(): Promise<ThqSnapshotPayload> {
       body: JSON.stringify({
         query: SNAPSHOT_QUERY,
         variables: {
-          from: new Date(Date.now() - SNAPSHOT_WINDOW_MS).toISOString(),
+          ...(range
+            ? rangeParams(range)
+            : { from: new Date(Date.now() - SNAPSHOT_WINDOW_MS).toISOString() }),
           locLimit: LOCATIONS_LIMIT,
           logLimit: LOGS_LIMIT,
           interLimit: INTERACTIONS_LIMIT,
@@ -255,7 +258,8 @@ async function doFetchSnapshot(): Promise<ThqSnapshotPayload> {
 let inFlightSnapshot: Promise<ThqSnapshotPayload> | null = null;
 
 // 複数タブの同時リロードで上流 GraphQL を叩き過ぎないよう、進行中の取得は共有する。
-export function fetchThqSnapshot(): Promise<ThqSnapshotPayload> {
+export function fetchThqSnapshot(range?: ObservationRange): Promise<ThqSnapshotPayload> {
+  if (range) return doFetchSnapshot(range);
   if (!inFlightSnapshot) {
     inFlightSnapshot = doFetchSnapshot().finally(() => {
       inFlightSnapshot = null;
