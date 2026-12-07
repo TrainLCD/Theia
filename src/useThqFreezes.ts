@@ -124,6 +124,7 @@ export function useThqFreezes(
   enabled: boolean,
   path = "/api/thq-freezes",
   end?: number,
+  ready = true,
 ): FreezeState {
   const [payload, setPayload] = useState<FreezePayload>(EMPTY);
   const [resultWindow, setResultWindow] = useState({ end, width: query.windowMs });
@@ -146,7 +147,7 @@ export function useThqFreezes(
   } = query;
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !ready) return;
     const controller = new AbortController();
     setLoading(true);
     const search = buildFreezeSearch(
@@ -185,6 +186,7 @@ export function useThqFreezes(
   }, [
     end,
     enabled,
+    ready,
     path,
     windowMs,
     lineId,
@@ -196,7 +198,7 @@ export function useThqFreezes(
     reloadKey,
   ]);
 
-  if (resultWindow.end !== end || resultWindow.width !== windowMs)
+  if (!ready || resultWindow.end !== end || resultWindow.width !== windowMs)
     return { ...EMPTY, loading: enabled, fetchedAt: 0, reload };
   return { ...payload, loading, fetchedAt, reload };
 }

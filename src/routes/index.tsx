@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { useSettledRange } from "#/useSettledRange";
+import { RangeReadyContext, useSettledRange } from "#/useSettledRange";
 import { RangeControl } from "#/components/RangeControl";
 import type { ObservationRange } from "#/observationRange";
 import { BatteryView } from "#/components/BatteryView";
@@ -46,9 +46,10 @@ function Home() {
   const ready = useSettledRange(range);
   const freeze = useThqFreezes(
     range ? { ...freezeQuery, windowMs: range.to - range.from } : freezeQuery,
-    freezeEnabled && ready,
+    freezeEnabled,
     undefined,
     range?.to,
+    ready,
   );
 
   const views = Array.from(devices.values()).map((d) => deriveTrain(d, now, lineMetadata));
@@ -90,7 +91,7 @@ function Home() {
   const { clock, dateStr } =
     now === 0 ? { clock: "--:--:--", dateStr: "--月--日" } : formatClock(now);
 
-  return (
+  const dashboard = (
     <ViewSettingsProvider>
       <div
         className="dashboard"
@@ -197,4 +198,5 @@ function Home() {
       </div>
     </ViewSettingsProvider>
   );
+  return <RangeReadyContext.Provider value={ready}>{dashboard}</RangeReadyContext.Provider>;
 }

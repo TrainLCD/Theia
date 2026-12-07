@@ -452,6 +452,7 @@ export function useThqDevices(
   // 初期レンダーで Date.now() を使うと SSR とクライアントで値がずれて hydration mismatch になる。
   const [state, setState] = useState<ThqDevicesState>(INITIAL);
 
+  const liveLines = useRef(new Map<number, ThqLineMetaEvent>());
   const liveMessages = useRef<ThqMessage[]>([]);
   const snapshots = useRef<
     { range: ObservationRange; messages: ThqMessage[]; state: ThqDevicesState }[]
@@ -463,7 +464,11 @@ export function useThqDevices(
       (s) => s.range.from === range.from && s.range.to === range.to,
     );
     if (exact) return exact.state;
-    const messages = [...liveMessages.current, ...snapshots.current.flatMap((s) => s.messages)];
+    const messages = [
+      ...liveLines.current.values(),
+      ...liveMessages.current,
+      ...snapshots.current.flatMap((s) => s.messages),
+    ];
     return previewHistory(messages, range);
   }, [range]);
 
@@ -504,7 +509,15 @@ export function useThqDevices(
       return () => controller.abort();
     }
     setLoadedRange(null);
+    liveLines.current.clear();
     liveMessages.current = [];
+    const rememberLive = (msg: ThqMessage) => {
+      if (msg.type === "_line_meta") liveLines.current.set(msg.id, msg);
+      else if ("timestamp" in msg) {
+        liveMessages.current.push(msg);
+        if (liveMessages.current.length > 4096) liveMessages.current.splice(0, 512);
+      }
+    };
     snapshots.current = [];
     setState({ ...INITIAL, connection: "connecting", now: Date.now() });
     const source = new EventSource(path);
@@ -533,7 +546,8 @@ export function useThqDevices(
         const id = eventId(m);
         return id == null || !snapshotIds.has(id);
       });
-      liveMessages.current = [...snapshot, ...pending];
+      snapshot.forEach(rememberLive);
+      pending.forEach(rememberLive);
       buffer.length = 0;
       const ts = Date.now();
       setState((s) => {
@@ -578,8 +592,7 @@ export function useThqDevices(
       const id = eventId(msg);
       if (id && snapshotIds.has(id)) return;
       const ts = Date.now();
-      liveMessages.current.push(msg);
-      if (liveMessages.current.length > 4096) liveMessages.current.splice(0, 512);
+      rememberLive(msg);
       setState((s) => applyMessage(s, msg, ts));
     });
 

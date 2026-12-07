@@ -1,6 +1,6 @@
-import { useSettledRange } from "../useSettledRange";
+import { RangeReadyContext } from "../useSettledRange";
 import { rangeParams, type ObservationRange } from "../observationRange";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { ArrivalDecision, RideHistory } from "../rideHistory";
 
 const outcomes: Record<string, string> = {
@@ -146,7 +146,7 @@ export function RideHistoryView({
   sessionId: string;
   range?: ObservationRange | null;
 }) {
-  const ready = useSettledRange(range ?? null);
+  const ready = useContext(RangeReadyContext);
   const [result, setResult] = useState<{
     sessionId: string;
     range: typeof range;
