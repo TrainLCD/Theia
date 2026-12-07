@@ -18,6 +18,14 @@ it.each(["barometer", "legacy", "current", "unauthorized"])(
         expect(init.headers.Authorization).toBe("Bearer fixture");
         const { query, variables } = JSON.parse(init.body);
         expect(variables).toEqual({ id: "synthetic" });
+        if (query.includes('eventName: "barometer_observed"'))
+          return Response.json({
+            data: {
+              rows: [
+                { timestamp: 1, properties: { pressureHpa: 1012, rangeHpa: 0, sampleSensorMs: 0 } },
+              ],
+            },
+          });
         if (query.includes("interactionEvents")) {
           expect(query).toContain('eventName: "imu_settings_observed"');
           return Response.json({
@@ -35,6 +43,7 @@ it.each(["barometer", "legacy", "current", "unauthorized"])(
       }),
     );
     const data = await handler(mockEvent("/api/thq-ride-history?sessionId=synthetic"));
+    expect(data.pressure?.[0]?.properties?.rangeHpa).toBe(0);
     expect(data.settings?.map((row) => row.properties?.sequence)).toEqual([2, 1]);
     expect(data.decisions).toEqual(
       schema === "unauthorized" ? null : [{ outcome: "ARRIVAL_HELD", etaSeconds: 0 }],

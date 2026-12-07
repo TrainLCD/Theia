@@ -84,7 +84,8 @@ export function MagneticView() {
           <RideHistoryView key={`${sessionIds[0]}:${submission}`} sessionId={sessionIds[0]} />
         ) : (
           <p className="text-xs text-[#aebdd2]">
-            乗車セッション ID を 1 件指定すると、IMU 設定と到着判定の履歴を確認できます。
+            乗車セッション ID を 1 件指定すると、磁場・気圧の観測、IMU
+            設定と到着判定の履歴を確認できます。
           </p>
         )}
       </div>

@@ -239,6 +239,7 @@ export function deriveTrain(
 
   return {
     id: device.deviceId,
+    sessionId: device.sessionId,
     no: device.deviceId,
     type: stateLabel,
     typeColor: stateColor,

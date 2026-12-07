@@ -257,6 +257,7 @@ function applyLocation(
 
   const next: Device = {
     ...prev,
+    sessionId: msg.session_id,
     lineId: msg.line_id,
     stationId: msg.station_id ?? null,
     movementState: msg.state,

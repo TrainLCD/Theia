@@ -24,6 +24,57 @@ function value(v: string | number | boolean | null | undefined, unit = "") {
   if (typeof v === "boolean") return v ? "はい" : "いいえ";
   return String(v) + unit;
 }
+function SensorSummary({ history }: { history: RideHistory }) {
+  const magnetic = history.decisions?.find((row) => row.evidence?.observation?.magneticSd != null);
+  const decision = history.decisions?.find((row) => row.evidence?.barometer?.pressureHpa != null);
+  const event = history.pressure?.find((row) => typeof row.properties?.pressureHpa === "number");
+  const evidence = decision?.evidence?.barometer;
+  const useEvent =
+    event &&
+    (!evidence || (event.properties?.sampleSensorMs ?? -1) >= (evidence.sampleSensorMs ?? -1));
+  const pressure = useEvent ? event.properties : evidence;
+  return (
+    <section aria-label="磁場・気圧の直近の観測" className="mb-4 grid gap-3 sm:grid-cols-2">
+      <div>
+        <h4 className="font-semibold">磁場強度の標準偏差</h4>
+        {magnetic ? (
+          <>
+            <p>{value(magnetic.evidence?.observation?.magneticSd, " µT")}</p>
+            <p>判定時刻　{new Date(magnetic.occurredAt).toLocaleString()}</p>
+            <p>判定のセンサー時刻　{value(magnetic.evidence?.sensorMs, " ms")}</p>
+          </>
+        ) : (
+          <p>
+            {history.decisions === null
+              ? "判定履歴を取得できませんでした。"
+              : "観測記録はありません。"}
+          </p>
+        )}
+      </div>
+      <div>
+        <h4 className="font-semibold">絶対気圧</h4>
+        {pressure ? (
+          <>
+            <p>{value(pressure.pressureHpa, " hPa")}</p>
+            <p>15秒間の気圧差（最大−最小）　{value(pressure.rangeHpa, " hPa")}</p>
+            <p>
+              {useEvent ? "イベント時刻" : "判定時刻"}　
+              {new Date(useEvent ? event.timestamp : decision!.occurredAt).toLocaleString()}
+            </p>
+            <p>サンプルのセンサー時刻　{value(pressure.sampleSensorMs, " ms")}</p>
+          </>
+        ) : (
+          <p>
+            {history.pressure == null || history.decisions === null
+              ? "気圧の履歴をすべて取得できませんでした。"
+              : "観測記録はありません。"}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Decision({ row }: { row: ArrivalDecision }) {
   const e = row.evidence,
     o = e?.observation,
@@ -45,7 +96,7 @@ function Decision({ row }: { row: ArrivalDecision }) {
     ["採用状態", value(e?.phase)],
     ["磁気併用", value(e?.magneticGuidance)],
     ["磁気観測", value(o?.magneticObserved)],
-    ["磁気 SD", value(o?.magneticSd, " µT")],
+    ["磁場強度の標準偏差", value(o?.magneticSd, " µT")],
     ["磁気による実際の棄却", value(o?.guardedMagneticVeto)],
     ["比較用の棄却根拠", value(o?.vetoEvidence)],
     ["IMU 単独", value(o?.baseline)],
@@ -54,8 +105,8 @@ function Decision({ row }: { row: ArrivalDecision }) {
     ["停車確率（0〜1）", value(o?.stopProbability)],
     ["気圧観測状態", value(b?.status)],
     ["気圧サンプル時刻", value(b?.sampleSensorMs, " ms")],
-    ["気圧", value(b?.pressureHpa, " hPa")],
-    ["気圧変動幅", value(b?.rangeHpa, " hPa")],
+    ["絶対気圧", value(b?.pressureHpa, " hPa")],
+    ["15秒間の気圧差（最大−最小）", value(b?.rangeHpa, " hPa")],
   ];
   return (
     <details className="min-w-0 border-t border-[#22324f] py-2">
@@ -87,7 +138,8 @@ export function RideHistoryView({ sessionId }: { sessionId: string }) {
         const data: RideHistory = await res.json();
         if (!controller.signal.aborted) setHistory(data);
       } catch {
-        if (!controller.signal.aborted) setHistory({ settings: null, decisions: null });
+        if (!controller.signal.aborted)
+          setHistory({ settings: null, decisions: null, pressure: null });
       }
     }
     void load();
@@ -95,12 +147,15 @@ export function RideHistoryView({ sessionId }: { sessionId: string }) {
   }, [sessionId]);
   return (
     <section className="min-w-0 rounded-lg border border-[#22324f] p-4">
-      <h3 className="font-semibold">乗車の判定履歴</h3>
-      <p className="mb-3 text-xs text-[#aebdd2]">各履歴は新しい順に最大 100 件。— は記録なし。</p>
+      <h3 className="font-semibold">乗車の観測・判定履歴</h3>
+      <p className="mb-3 text-xs text-[#aebdd2]">
+        直近100件の履歴から表示。センサー時刻は端末起動からの経過時間。— は記録なし。
+      </p>
       {!history ? (
         <p role="status">履歴を取得中…</p>
       ) : (
         <>
+          <SensorSummary history={history} />
           <h4 className="font-semibold">IMU 設定の観測履歴</h4>
           {history.settings === null ? (
             <p>設定履歴を取得できませんでした。</p>

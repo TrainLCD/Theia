@@ -11,6 +11,7 @@ import type {
 import { summarizeTrains, triagePriority, type TriageJudgement } from "../useAlertTriage";
 import { useViewSetting } from "../useViewSetting";
 import { BatteryBadge } from "./BatteryBadge";
+import { RideHistoryView } from "./RideHistoryView";
 import { Dial } from "./Dial";
 import { StationInfoCard } from "./StationInfoCard";
 import { TriageBadges, TriageSummaryBadge } from "./TriageBadge";
@@ -555,6 +556,7 @@ function DeviceChip({
 }
 
 function SelectedDevicePanel({ sel }: { sel: TrainView }) {
+  const [openSession, setOpenSession] = useState<string | null>(null);
   return (
     <div
       className="device-detail"
@@ -629,6 +631,23 @@ function SelectedDevicePanel({ sel }: { sel: TrainView }) {
         </Cell>
         <Cell label="駅 / 区間">{sel.nextStation}</Cell>
       </div>
+      {sel.sessionId && (
+        <div className="mb-3">
+          <button
+            type="button"
+            className="cursor-pointer text-sm underline"
+            aria-expanded={openSession === sel.sessionId}
+            onClick={() =>
+              setOpenSession(openSession === sel.sessionId ? null : (sel.sessionId ?? null))
+            }
+          >
+            乗車詳細（磁場・気圧）
+          </button>
+          {openSession === sel.sessionId && (
+            <RideHistoryView key={sel.sessionId} sessionId={sel.sessionId} />
+          )}
+        </div>
+      )}
       {sel.hasErrors ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {sel.errors.map((e) => (
