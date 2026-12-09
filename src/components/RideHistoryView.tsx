@@ -1,6 +1,6 @@
 import { RangeReadyContext } from "../useSettledRange";
 import { rangeParams, type ObservationRange } from "../observationRange";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { ArrivalDecision, RideHistory } from "../rideHistory";
 
 const outcomes: Record<string, string> = {
@@ -123,14 +123,14 @@ function Decision({ row }: { row: ArrivalDecision }) {
     ["15秒間の気圧差（最大−最小）", value(b?.rangeHpa, " hPa")],
   ];
   return (
-    <details className="min-w-0 border-t border-[#22324f] py-2">
+    <details className="min-w-0 border-t border-[var(--line)] py-2">
       <summary className="cursor-pointer">
         {new Date(row.occurredAt).toLocaleString()}　{outcomes[row.outcome] ?? row.outcome}
       </summary>
       <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {fields.map(([label, text]) => (
           <div key={label} className="min-w-0">
-            <dt className="text-xs text-[#aebdd2]">{label}</dt>
+            <dt className="text-xs text-[var(--secondary)]">{label}</dt>
             <dd className="break-all">{text}</dd>
           </div>
         ))}
@@ -146,6 +146,7 @@ export function RideHistoryView({
   sessionId: string;
   range?: ObservationRange | null;
 }) {
+  const decisionsDialog = useRef<HTMLDialogElement>(null);
   const ready = useContext(RangeReadyContext);
   const [result, setResult] = useState<{
     sessionId: string;
@@ -187,14 +188,16 @@ export function RideHistoryView({
     return () => controller.abort();
   }, [sessionId, range, ready]);
   return (
-    <section className="min-w-0 rounded-lg border border-[#22324f] p-4">
-      <h3 className="font-semibold">乗車の観測・判定履歴</h3>
-      <p className="mb-3 text-xs text-[#aebdd2]">
+    <section className="min-w-0 rounded-lg border border-[var(--line)] p-4">
+      <h3 className="detail-heading">乗車詳細</h3>
+      <p className="session-identifier">乗車 {sessionId}</p>
+      <p className="mb-3 text-xs text-[var(--secondary)]">
         直近100件の履歴から表示。センサー時刻は端末起動からの経過時間。— は記録なし。
       </p>
       {!matching && <p role="status">履歴を取得中…</p>}
       {history && (
         <>
+          <h4 className="section-heading">磁場・気圧の観測</h4>
           <SensorSummary history={history} />
           <h4 className="font-semibold">IMU 設定の観測履歴</h4>
           {history.settings === null ? (
@@ -203,7 +206,7 @@ export function RideHistoryView({
             <p>設定の観測記録はありません。</p>
           ) : (
             history.settings.map(({ id, timestamp, properties: p }) => (
-              <p key={id} className="border-t border-[#22324f] py-2">
+              <p key={id} className="border-t border-[var(--line)] py-2">
                 {new Date(timestamp).toLocaleString()}　{value(p?.reason)} #{value(p?.sequence)}
                 <br />
                 IMU 有効 {value(p?.imuEnabled)} ／ 磁気の設定 {value(p?.magneticPreference)} ／
@@ -211,14 +214,24 @@ export function RideHistoryView({
               </p>
             ))
           )}
-          <h4 className="mt-4 font-semibold">停車・到着判定</h4>
-          {history.decisions === null ? (
-            <p>判定履歴を取得できませんでした。</p>
-          ) : history.decisions.length === 0 ? (
-            <p>停車・到着判定の記録はありません。</p>
-          ) : (
-            history.decisions.map((row) => <Decision key={row.eventId} row={row} />)
-          )}
+          <button className="filter-trigger" onClick={() => decisionsDialog.current?.showModal()}>
+            判定履歴を開く
+          </button>
+          <dialog className="detail-dialog" aria-label="判定履歴" ref={decisionsDialog}>
+            <button className="filter-trigger" onClick={() => decisionsDialog.current?.close()}>
+              乗車詳細へ戻る
+            </button>
+            <h2>判定履歴</h2>
+            <p className="session-identifier">乗車 {sessionId}</p>
+            <h4 className="section-heading">到着判定の履歴</h4>
+            {history.decisions === null ? (
+              <p>判定履歴を取得できませんでした。</p>
+            ) : history.decisions.length === 0 ? (
+              <p>停車・到着判定の記録はありません。</p>
+            ) : (
+              history.decisions.map((row) => <Decision key={row.eventId} row={row} />)
+            )}
+          </dialog>
         </>
       )}
     </section>

@@ -61,14 +61,14 @@ export function TriageBadges({ judgement }: { judgement: TriageJudgement }) {
         {TRIAGE_CATEGORY_LABEL[judgement.category]}
       </TriageBadge>
       <TriageBadge
-        color="#dbe6f5"
+        color="var(--ink)"
         faded={judgement.impactConfidence < LOW_CONFIDENCE}
         title={`影響度 ${judgement.impact.toFixed(2)} / 3・確信度 ${pct(judgement.impactConfidence)}`}
       >
         {triageImpactLabel(judgement.impact)}
       </TriageBadge>
       <TriageBadge
-        color={judgement.actionable >= NEEDS_FIX ? "#ef4444" : "#6b7d9c"}
+        color={judgement.actionable >= NEEDS_FIX ? "#ef4444" : "var(--secondary)"}
         faded={judgement.actionable < NEEDS_FIX}
         title={`アプリ側の修正が要る確率 ${pct(judgement.actionable)}`}
       >
