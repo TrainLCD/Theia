@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { ExternalLineMeta } from "../types";
 import type {
   FreezeQuery,
@@ -18,13 +19,13 @@ export interface FreezeViewProps {
   lineMetadata: Map<number, ExternalLineMeta>;
 }
 
-const SURFACE = "#0c1322";
-const AXIS_INK = "#6b7d9c";
-const PRIMARY_INK = "#e6edf7";
-const SECONDARY_INK = "#8597b3";
+const SURFACE = "var(--surface)";
+const AXIS_INK = "var(--secondary)";
+const PRIMARY_INK = "var(--ink)";
+const SECONDARY_INK = "var(--secondary)";
 const FREEZE_INK = "#ef4444";
 const CLEAN_INK = "#22c55e";
-const FALLBACK_LINE_COLOR = "#6b7d9c";
+const FALLBACK_LINE_COLOR = "var(--secondary)";
 
 const MAX_ROWS = 200;
 
@@ -138,7 +139,9 @@ export function FreezeView({
     [lineName],
   );
 
-  const patch = (next: Partial<FreezeQuery>) => onChangeQuery({ ...query, ...next });
+  const filters = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState(query);
+  const patch = (next: Partial<FreezeQuery>) => setDraft((previous) => ({ ...previous, ...next }));
 
   const totalFreezes = freeze.summary.reduce((acc, r) => acc + r.freezeCount, 0);
   const totalSessions = freeze.sessions.length;
@@ -158,7 +161,7 @@ export function FreezeView({
         flexDirection: "column",
         padding: "16px 18px",
         gap: 11,
-        background: "radial-gradient(1200px 600px at 30% -10%, #0d1729, #080b12)",
+        background: "radial-gradient(1200px 600px at 30% -10%, var(--surface), var(--canvas))",
       }}
     >
       <div
@@ -188,8 +191,8 @@ export function FreezeView({
           onClick={freeze.reload}
           disabled={freeze.loading}
           style={{
-            background: "#13233d",
-            border: "1px solid #2c3f61",
+            background: "var(--soft)",
+            border: "1px solid var(--line)",
             color: freeze.loading ? AXIS_INK : PRIMARY_INK,
             borderRadius: 6,
             padding: "4px 12px",
@@ -203,25 +206,24 @@ export function FreezeView({
         </button>
       </div>
 
-      <div
-        style={{
-          flex: "none",
-          background: SURFACE,
-          border: "1px solid #22324f",
-          borderRadius: 11,
-          padding: "11px 14px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 9,
+      <button
+        className="filter-trigger"
+        onClick={() => {
+          setDraft(query);
+          filters.current?.showModal();
         }}
       >
+        欠落の集計条件
+      </button>
+      <dialog ref={filters} className="filter-dialog" aria-label="欠落の集計条件">
+        <h2>欠落の集計条件</h2>
         {fixedRange ? (
           <p>選択中の観測期間で集計</p>
         ) : (
           <FilterRow label="期間">
             <PresetGroup
               options={WINDOW_PRESETS.map((p) => ({ label: p.label, value: p.ms }))}
-              value={query.windowMs}
+              value={draft.windowMs}
               onSelect={(windowMs) => patch({ windowMs })}
             />
           </FilterRow>
@@ -229,26 +231,27 @@ export function FreezeView({
         <FilterRow label="欠落しきい値">
           <PresetGroup
             options={GAP_PRESETS.map((p) => ({ label: p.label, value: p.ms }))}
-            value={query.gapThresholdMs}
+            value={draft.gapThresholdMs}
             onSelect={(gapThresholdMs) => patch({ gapThresholdMs })}
           />
         </FilterRow>
         <FilterRow label="速度しきい値">
           <PresetGroup
             options={SPEED_PRESETS.map((p) => ({ label: p.label, value: p.kmh }))}
-            value={query.speedThresholdKmh}
+            value={draft.speedThresholdKmh}
             onSelect={(speedThresholdKmh) => patch({ speedThresholdKmh })}
           />
         </FilterRow>
         <FilterRow label="路線">
           <select
-            value={query.lineId ?? ""}
+            aria-label="路線"
+            value={draft.lineId ?? ""}
             onChange={(e) =>
               patch({ lineId: e.target.value === "" ? null : Number(e.target.value) })
             }
             style={{
-              background: "#111a2b",
-              border: "1px solid #22324f",
+              background: "var(--surface)",
+              border: "1px solid var(--line)",
               color: PRIMARY_INK,
               borderRadius: 6,
               padding: "4px 8px",
@@ -266,14 +269,32 @@ export function FreezeView({
           </select>
           <Toggle
             label="アプリ稼働中に限る"
-            checked={query.requireAppAlive}
+            checked={draft.requireAppAlive}
             onChange={(requireAppAlive) => patch({ requireAppAlive })}
           />
           <span style={{ fontSize: 10, color: AXIS_INK }}>
             オフにするとクラッシュ由来の欠落も含む
           </span>
         </FilterRow>
-      </div>
+        <footer>
+          <button
+            aria-label="閉じる"
+            className="dialog-close"
+            onClick={() => filters.current?.close()}
+          >
+            <X size={18} />
+          </button>
+          <button
+            className="primary-action"
+            onClick={() => {
+              onChangeQuery(draft);
+              filters.current?.close();
+            }}
+          >
+            適用
+          </button>
+        </footer>
+      </dialog>
 
       {freeze.error && (
         <div
@@ -316,8 +337,8 @@ export function FreezeView({
             key={p.key}
             onClick={() => setPane(p.key)}
             style={{
-              background: pane === p.key ? "#1a2333" : "transparent",
-              border: `1px solid ${pane === p.key ? "#2c3f61" : "#1b2740"}`,
+              background: pane === p.key ? "var(--soft)" : "transparent",
+              border: `1px solid ${pane === p.key ? "var(--line)" : "var(--line)"}`,
               color: pane === p.key ? PRIMARY_INK : AXIS_INK,
               borderRadius: 6,
               padding: "5px 12px",
@@ -391,7 +412,7 @@ function Card({
         display: "flex",
         flexDirection: "column",
         background: SURFACE,
-        border: "1px solid #22324f",
+        border: "1px solid var(--line)",
         borderRadius: 11,
         overflow: "hidden",
       }}
@@ -404,7 +425,7 @@ function Card({
           fontWeight: 600,
           color: SECONDARY_INK,
           letterSpacing: ".12em",
-          borderBottom: "1px solid #1e2c44",
+          borderBottom: "1px solid var(--line)",
           display: "flex",
           alignItems: "center",
         }}
@@ -431,7 +452,7 @@ function Card({
               fontWeight: 600,
               color: AXIS_INK,
               letterSpacing: ".1em",
-              borderBottom: "1px solid #1e2c44",
+              borderBottom: "1px solid var(--line)",
               // 行数が多いので列見出しは縦スクロール中も残す。横スクロールには
               // 追従させたいので sticky は top のみ。
               position: "sticky",
@@ -501,7 +522,7 @@ function SummaryTable({
               display: "grid",
               gridTemplateColumns: SUMMARY_COLUMNS,
               fontSize: 11.5,
-              borderBottom: "1px solid #131d31",
+              borderBottom: "1px solid var(--surface)",
               alignItems: "center",
             }}
           >
@@ -565,7 +586,7 @@ function SessionTable({
             display: "grid",
             gridTemplateColumns: SESSION_COLUMNS,
             fontSize: 11.5,
-            borderBottom: "1px solid #131d31",
+            borderBottom: "1px solid var(--surface)",
             alignItems: "center",
           }}
         >
@@ -641,7 +662,7 @@ function FreezeTable({
               display: "grid",
               gridTemplateColumns: FREEZE_COLUMNS,
               fontSize: 11.5,
-              borderBottom: "1px solid #131d31",
+              borderBottom: "1px solid var(--surface)",
               alignItems: "center",
             }}
           >
@@ -748,8 +769,8 @@ function PresetGroup({
             key={o.label}
             onClick={() => onSelect(o.value)}
             style={{
-              background: active ? "#1a2333" : "transparent",
-              border: `1px solid ${active ? "#2c3f61" : "#1b2740"}`,
+              background: active ? "var(--soft)" : "transparent",
+              border: "1px solid var(--line)",
               color: active ? PRIMARY_INK : AXIS_INK,
               borderRadius: 6,
               padding: "4px 10px",
@@ -813,7 +834,7 @@ function StatTile({
       style={{
         flex: 1,
         background: SURFACE,
-        border: "1px solid #22324f",
+        border: "1px solid var(--line)",
         borderRadius: 11,
         padding: "10px 14px",
       }}

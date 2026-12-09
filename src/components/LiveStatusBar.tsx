@@ -10,7 +10,7 @@ const STATE_LABEL: Record<ThqConnectionState, string> = {
 const STATE_COLOR: Record<ThqConnectionState, string> = {
   connecting: "#f59e0b",
   open: "#22c55e",
-  closed: "#6b7d9c",
+  closed: "var(--secondary)",
   error: "#ef4444",
 };
 
@@ -35,10 +35,10 @@ export function LiveStatusBar({ url, socket }: LiveStatusBarProps) {
         alignItems: "center",
         gap: 14,
         padding: "0 16px",
-        background: "#0a101d",
-        borderTop: "1px solid #1e2c44",
+        background: "var(--surface)",
+        borderTop: "1px solid var(--line)",
         fontSize: 11,
-        color: "#8597b3",
+        color: "var(--secondary)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
@@ -53,25 +53,25 @@ export function LiveStatusBar({ url, socket }: LiveStatusBarProps) {
         />
         <span style={{ fontWeight: 600, color, letterSpacing: ".08em" }}>THQ · {label}</span>
       </div>
-      <span className="wide-only font-mono" style={{ fontSize: 10.5, color: "#51617a" }}>
+      <span className="wide-only font-mono" style={{ fontSize: 10.5, color: "var(--secondary)" }}>
         {url}
       </span>
-      <span style={{ width: 1, height: 14, background: "#1e2c44" }} />
+      <span style={{ width: 1, height: 14, background: "var(--line)" }} />
       <span style={{ fontSize: 10.5 }}>
         受信{" "}
-        <span className="font-mono" style={{ color: "#cdd8e8" }}>
+        <span className="font-mono" style={{ color: "var(--ink)" }}>
           {socket.received}
         </span>{" "}
         件
       </span>
       {latest && (
         <>
-          <span style={{ width: 1, height: 14, background: "#1e2c44" }} />
+          <span style={{ width: 1, height: 14, background: "var(--line)" }} />
           <span
             className="font-mono"
             style={{
               fontSize: 10.5,
-              color: "#aeb9cc",
+              color: "var(--secondary)",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",

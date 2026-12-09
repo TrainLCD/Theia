@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import type { LineView, TrainView, TravelDir } from "../types";
 import { summarizeTriage, summarizeTrains, type TriageJudgement } from "../useAlertTriage";
 import { BatteryBadge } from "./BatteryBadge";
-import { Dial } from "./Dial";
 import { TriageSummaryBadge } from "./TriageBadge";
 
 function travelBorderRadius(dir: TravelDir, nose: number, tail: number): string {
@@ -38,20 +37,27 @@ export function LineFocusView({
         padding: "16px 18px",
         gap: 14,
         overflowY: "auto",
-        background: "radial-gradient(1200px 600px at 70% -10%, #0d1729, #080b12)",
+        background: "radial-gradient(1200px 600px at 70% -10%, var(--surface), var(--canvas))",
       }}
     >
       <LineTabs linesView={linesView} activeLine={activeLine} onSelectLine={onSelectLine} />
       {activeLine ? (
         <>
           <LineMap activeLine={activeLine} triage={triage} onSelectTrain={onSelectTrain} />
-          <div style={{ fontSize: 12, fontWeight: 600, color: "#8597b3", letterSpacing: ".14em" }}>
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--secondary)",
+              letterSpacing: ".14em",
+            }}
+          >
             動作中端末 — 速度 / 測位精度
           </div>
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(252px, 1fr))",
+              gridTemplateColumns: "minmax(0, 1fr)",
               gap: 13,
             }}
           >
@@ -67,9 +73,9 @@ export function LineFocusView({
               <div
                 style={{
                   padding: 28,
-                  border: "1px dashed #25344f",
+                  border: "1px dashed var(--line)",
                   borderRadius: 10,
-                  color: "#51617a",
+                  color: "var(--secondary)",
                   fontSize: 12,
                   textAlign: "center",
                 }}
@@ -83,9 +89,9 @@ export function LineFocusView({
         <div
           style={{
             padding: 32,
-            border: "1px dashed #25344f",
+            border: "1px dashed var(--line)",
             borderRadius: 10,
-            color: "#51617a",
+            color: "var(--secondary)",
             fontSize: 12,
             textAlign: "center",
             lineHeight: 1.7,
@@ -122,9 +128,9 @@ function LineTabs({
               gap: 8,
               padding: "8px 14px",
               borderRadius: 8,
-              border: `1px solid ${active ? "#e6edf7" : "#1e2c44"}`,
-              background: active ? "#1a2333" : "#0c1322",
-              color: "#e6edf7",
+              border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
+              background: active ? "var(--soft)" : "var(--surface)",
+              color: "var(--ink)",
               fontFamily: "inherit",
               fontSize: 12.5,
               fontWeight: 600,
@@ -133,7 +139,7 @@ function LineTabs({
           >
             <span style={{ width: 10, height: 10, borderRadius: 3, background: ln.meta.color }} />
             {ln.meta.name}
-            <span className="font-mono" style={{ fontSize: 10.5, color: "#6b7d9c" }}>
+            <span className="font-mono" style={{ fontSize: 10.5, color: "var(--secondary)" }}>
               {ln.trainCount}
             </span>
           </button>
@@ -161,8 +167,8 @@ function LineMap({
     <div
       className="line-diagram"
       style={{
-        background: "#0b1220",
-        border: "1px solid #1a2740",
+        background: "var(--surface)",
+        border: "1px solid var(--line)",
         borderRadius: 12,
         padding: "22px 30px 14px",
         position: "relative",
@@ -182,7 +188,7 @@ function LineMap({
           }}
         />
         <span style={{ fontSize: 17, fontWeight: 700 }}>{activeLine.meta.name}</span>
-        <span className="font-mono" style={{ fontSize: 11, color: "#51617a" }}>
+        <span className="font-mono" style={{ fontSize: 11, color: "var(--secondary)" }}>
           {activeLine.trainCount} 台{hasStations ? ` · ${activeLine.stations.length}駅` : ""}
           {activeLine.alertCount > 0 ? ` · ⚠ ${activeLine.alertCount}` : ""}
         </span>
@@ -237,7 +243,7 @@ function LineMap({
           </div>
         </div>
       ) : (
-        <div style={{ color: "#51617a", fontSize: 11, padding: "12px 0 18px" }}>
+        <div style={{ color: "var(--secondary)", fontSize: 11, padding: "12px 0 18px" }}>
           駅情報を読み込み中…
         </div>
       )}
@@ -264,8 +270,8 @@ function StationMarker({ name, leftPct }: { name: string; leftPct: number }) {
           width: 11,
           height: 11,
           borderRadius: "50%",
-          background: "#0b1220",
-          border: "2.5px solid #46597b",
+          background: "var(--surface)",
+          border: "2.5px solid var(--secondary)",
         }}
       />
       <div
@@ -277,7 +283,7 @@ function StationMarker({ name, leftPct }: { name: string; leftPct: number }) {
           transformOrigin: "top left",
           whiteSpace: "nowrap",
           fontSize: 10.5,
-          color: "#8597b3",
+          color: "var(--secondary)",
           fontWeight: 500,
         }}
       >
@@ -326,7 +332,7 @@ function TrainBadge({ tr, onClick }: { tr: TrainView; onClick: () => void }) {
           padding: "3px 8px",
           width: 86,
           borderRadius: travelBorderRadius(tr.travelDir, 14, 3),
-          background: "#0e1830",
+          background: "var(--surface)",
           border: `1.5px solid ${tr.statusColor}`,
           boxShadow: `0 0 10px ${tr.glowColor}`,
           overflow: "hidden",
@@ -337,7 +343,7 @@ function TrainBadge({ tr, onClick }: { tr: TrainView; onClick: () => void }) {
           style={{
             fontSize: 11,
             fontWeight: 600,
-            color: "#dbe6f5",
+            color: "var(--ink)",
             lineHeight: 1.1,
             display: "block",
             whiteSpace: "nowrap",
@@ -370,7 +376,7 @@ function TrainBadge({ tr, onClick }: { tr: TrainView; onClick: () => void }) {
             className="font-mono"
             style={{
               fontSize: 10.5,
-              color: "#cdd8e8",
+              color: "var(--ink)",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -378,7 +384,7 @@ function TrainBadge({ tr, onClick }: { tr: TrainView; onClick: () => void }) {
             }}
           >
             {tr.speed}
-            <span style={{ fontSize: 8.5, color: "#6b7d9c", marginLeft: 2 }}>km/h</span>
+            <span style={{ fontSize: 8.5, color: "var(--secondary)", marginLeft: 2 }}>km/h</span>
           </span>
         </span>
       </div>
@@ -404,101 +410,23 @@ function TrainCard({
     [tr.errors, triage],
   );
   return (
-    <div
-      onClick={onSelect}
-      style={{
-        background: "#0c1322",
-        border: `1px solid ${tr.status === "normal" ? "#1a2740" : tr.statusColor}`,
-        borderRadius: 11,
-        padding: 15,
-        cursor: "pointer",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 14 }}>
-        <span
-          style={{
-            fontSize: 10,
-            fontWeight: 700,
-            color: "#0a101d",
-            background: tr.typeColor,
-            padding: "2px 7px",
-            borderRadius: 4,
-            whiteSpace: "nowrap",
-          }}
-        >
-          {tr.type}
-        </span>
-        <span className="font-mono" style={{ fontSize: 13, fontWeight: 600 }}>
-          {tr.no}
-        </span>
-        <BatteryBadge tr={tr} />
-        <div style={{ flex: 1 }} />
-        <TriageSummaryBadge summary={summary} />
-        <span
-          style={{
-            width: 9,
-            height: 9,
-            borderRadius: "50%",
-            background: tr.statusColor,
-            boxShadow: `0 0 7px ${tr.statusColor}`,
-          }}
-        />
-      </div>
-      <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-        <Dial value={tr.speed} unit="km/h" pct={tr.speedPct} color="#e6edf7" size={78} />
-        <Dial
-          value={tr.meters != null ? `±${tr.meters}` : "—"}
-          unit="精度 m"
-          pct={tr.conf}
-          color={tr.confColor}
-          size={78}
-        />
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
-          <div>
-            <div style={{ fontSize: 9.5, color: "#6b7d9c" }}>通信</div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: tr.commColor }}>{tr.commLabel}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: 9.5, color: "#6b7d9c" }}>駅</div>
-            <div style={{ fontSize: 11.5, color: "#cdd8e8" }}>{tr.nextStation}</div>
-          </div>
-        </div>
-      </div>
-      {tr.hasErrors && (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 5,
-            marginTop: 13,
-            paddingTop: 12,
-            borderTop: "1px solid #16213a",
-          }}
-        >
-          {tr.errors.map((e) => (
-            <span
-              key={`${e.code}:${e.label}`}
-              className="font-mono"
-              title={`${e.code} ${e.label}`}
-              style={{
-                fontSize: 9.5,
-                fontWeight: 600,
-                color: e.color,
-                background: e.bg,
-                border: `1px solid ${e.color}`,
-                padding: "2px 6px",
-                borderRadius: 4,
-                maxWidth: "100%",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {e.code} {e.label}
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
+    <button className="line-device-row" onClick={onSelect}>
+      <span>
+        <strong>{tr.no}</strong>
+        <small>
+          {tr.nextStation} · {tr.type}
+        </small>
+      </span>
+      <span>
+        {tr.speed} <small>km/h</small>
+      </span>
+      <span>
+        {tr.meters == null ? "—" : `±${tr.meters}`} <small>m</small>
+      </span>
+      <span>{tr.commLabel}</span>
+      <BatteryBadge tr={tr} />
+      <TriageSummaryBadge summary={summary} />
+      {tr.hasErrors && <small>{tr.errors.map((error) => error.label).join(" · ")}</small>}
+    </button>
   );
 }

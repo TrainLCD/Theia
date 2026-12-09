@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 export interface HeaderProps {
+  title: string;
   kpis: {
     running: number;
     total: number;
@@ -15,7 +16,7 @@ export interface HeaderProps {
   dateStr: string;
 }
 
-export function Header({ kpis, clock, dateStr, historical }: HeaderProps) {
+export function Header({ title, kpis, clock, dateStr, historical }: HeaderProps) {
   return (
     <header
       className="dashboard-header"
@@ -23,19 +24,19 @@ export function Header({ kpis, clock, dateStr, historical }: HeaderProps) {
         flex: "none",
         display: "flex",
         alignItems: "center",
-        background: "linear-gradient(180deg,#0e1626,#0b1220)",
-        borderBottom: "1px solid #1e2c44",
+        background: "linear-gradient(180deg,var(--surface),var(--surface))",
+        borderBottom: "1px solid var(--line)",
         zIndex: 5,
       }}
     >
-      <Brand />
-      <div className="wide-only" style={{ width: 1, height: 30, background: "#1e2c44" }} />
+      <h1 className="view-title">{title}</h1>
+      <div className="wide-only" style={{ width: 1, height: 30, background: "var(--line)" }} />
       <div className="header-metrics">
         <KpiBlock label="動作中 / 全端末">
           <span className="font-mono" style={{ color: "#22c55e", fontSize: 19, fontWeight: 600 }}>
             {kpis.running}
           </span>
-          <span className="font-mono" style={{ color: "#3c4a63", fontSize: 14 }}>
+          <span className="font-mono" style={{ color: "var(--secondary)", fontSize: 14 }}>
             {" "}
             / {kpis.total}
           </span>
@@ -43,32 +44,38 @@ export function Header({ kpis, clock, dateStr, historical }: HeaderProps) {
         <KpiBlock label="警告">
           <span className="font-mono" style={{ color: "#f59e0b", fontSize: 19, fontWeight: 600 }}>
             {kpis.alerts}
-            <span style={{ fontSize: 11, color: "#6b7d9c" }}> 件</span>
+            <span style={{ fontSize: 11, color: "var(--secondary)" }}> 件</span>
           </span>
         </KpiBlock>
         <KpiBlock label="要修正の端末">
           <span
             className="font-mono"
             style={{
-              color: kpis.needsFix > 0 ? "#ef4444" : "#3c4a63",
+              color: kpis.needsFix > 0 ? "#ef4444" : "var(--secondary)",
               fontSize: 19,
               fontWeight: 600,
             }}
           >
             {kpis.needsFix}
-            <span style={{ fontSize: 11, color: "#6b7d9c" }}> 台</span>
+            <span style={{ fontSize: 11, color: "var(--secondary)" }}> 台</span>
           </span>
         </KpiBlock>
         <KpiBlock label="平均測位精度">
-          <span className="font-mono" style={{ color: "#e6edf7", fontSize: 19, fontWeight: 600 }}>
+          <span
+            className="font-mono"
+            style={{ color: "var(--ink)", fontSize: 19, fontWeight: 600 }}
+          >
             {kpis.avgMeters}
-            <span style={{ fontSize: 11, color: "#6b7d9c" }}> m</span>
+            <span style={{ fontSize: 11, color: "var(--secondary)" }}> m</span>
           </span>
         </KpiBlock>
         <KpiBlock label="平均速度">
-          <span className="font-mono" style={{ color: "#e6edf7", fontSize: 19, fontWeight: 600 }}>
+          <span
+            className="font-mono"
+            style={{ color: "var(--ink)", fontSize: 19, fontWeight: 600 }}
+          >
             {kpis.avgSpeed}
-            <span style={{ fontSize: 11, color: "#6b7d9c" }}> km/h</span>
+            <span style={{ fontSize: 11, color: "var(--secondary)" }}> km/h</span>
           </span>
         </KpiBlock>
       </div>
@@ -81,47 +88,9 @@ export function Header({ kpis, clock, dateStr, historical }: HeaderProps) {
         >
           {clock}
         </div>
-        <div style={{ fontSize: 10.5, color: "#6b7d9c" }}>{dateStr}</div>
+        <div style={{ fontSize: 10.5, color: "var(--secondary)" }}>{dateStr}</div>
       </div>
     </header>
-  );
-}
-
-function Brand() {
-  return (
-    <div className="brand" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-      <div
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: 8,
-          background: "radial-gradient(circle at 50% 35%, #15294b, #0c1830)",
-          border: "1px solid #2b3f63",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "relative",
-        }}
-      >
-        <div style={{ width: 13, height: 13, borderRadius: "50%", border: "2px solid #cdd8e8" }} />
-        <div
-          style={{
-            position: "absolute",
-            width: 5,
-            height: 5,
-            borderRadius: "50%",
-            background: "#e6edf7",
-            boxShadow: "0 0 8px rgba(230,237,247,.6)",
-          }}
-        />
-      </div>
-      <div style={{ lineHeight: 1.12 }}>
-        <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: ".16em" }}>THEIA</div>
-        <div style={{ fontSize: 10, color: "#6b7d9c", letterSpacing: ".1em", fontWeight: 500 }}>
-          The TrainLCD Project
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -157,7 +126,7 @@ function LiveIndicator() {
 function KpiBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="header-metric" style={{ lineHeight: 1.1 }}>
-      <div style={{ fontSize: 10, color: "#6b7d9c", letterSpacing: ".08em" }}>{label}</div>
+      <div style={{ fontSize: 10, color: "var(--secondary)", letterSpacing: ".08em" }}>{label}</div>
       <div>{children}</div>
     </div>
   );

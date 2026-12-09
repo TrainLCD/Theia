@@ -10,10 +10,10 @@ export interface InteractionsViewProps {
 // 集計バーは「件数」という単一系列なので全バー同色(検証済みパレットのスロット1)。
 const BAR_COLOR = "#3987e5";
 
-const SURFACE = "#0c1322";
-const AXIS_INK = "#6b7d9c";
-const PRIMARY_INK = "#e6edf7";
-const SECONDARY_INK = "#8597b3";
+const SURFACE = "var(--surface)";
+const AXIS_INK = "var(--secondary)";
+const PRIMARY_INK = "var(--ink)";
+const SECONDARY_INK = "var(--secondary)";
 
 const ANON = "(匿名)";
 // 実端末名と衝突しない匿名イベント用の内部キー(表示時に ANON へ変換)。
@@ -108,15 +108,42 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
         padding: "16px 18px",
         gap: 11,
         overflowY: "auto",
-        background: "radial-gradient(1200px 600px at 30% -10%, #0d1729, #080b12)",
+        background: "radial-gradient(1200px 600px at 30% -10%, var(--surface), var(--canvas))",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-        <div
-          style={{ fontSize: 12, fontWeight: 600, color: SECONDARY_INK, letterSpacing: ".14em" }}
+        <select
+          className="view-select"
+          aria-label="端末"
+          value={deviceFilter ?? ""}
+          onChange={(e) => setDeviceFilter(e.target.value || null)}
         >
-          操作ログ
-        </div>
+          <option value="">全ての端末</option>
+          {Array.from(
+            new Set([...inWindow.map(deviceKey), ...(deviceFilter ? [deviceFilter] : [])]),
+          )
+            .sort()
+            .map((id) => (
+              <option key={id} value={id}>
+                {deviceLabel(id)}
+              </option>
+            ))}
+        </select>
+        <select
+          className="view-select"
+          aria-label="イベント"
+          value={eventFilter ?? ""}
+          onChange={(e) => setEventFilter(e.target.value || null)}
+        >
+          <option value="">全イベント</option>
+          {Array.from(
+            new Set([...inWindow.map((e) => e.event_name), ...(eventFilter ? [eventFilter] : [])]),
+          )
+            .sort()
+            .map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+        </select>
         {eventFilter != null && (
           <FilterChip label={`イベント: ${eventFilter}`} onClear={() => setEventFilter(null)} />
         )}
@@ -133,10 +160,11 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
             return (
               <button
                 key={p.label}
+                aria-pressed={active}
                 onClick={() => setWindowMs(p.ms)}
                 style={{
-                  background: active ? "#1a2333" : "transparent",
-                  border: `1px solid ${active ? "#2c3f61" : "#1b2740"}`,
+                  background: active ? "var(--soft)" : "transparent",
+                  border: "1px solid var(--line)",
                   color: active ? PRIMARY_INK : AXIS_INK,
                   borderRadius: 6,
                   padding: "4px 10px",
@@ -178,7 +206,7 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
       <div
         style={{
           background: SURFACE,
-          border: "1px solid #22324f",
+          border: "1px solid var(--line)",
           borderRadius: 11,
           overflow: "hidden",
         }}
@@ -190,7 +218,7 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
             fontWeight: 600,
             color: SECONDARY_INK,
             letterSpacing: ".12em",
-            borderBottom: "1px solid #1e2c44",
+            borderBottom: "1px solid var(--line)",
             display: "flex",
             alignItems: "center",
           }}
@@ -214,7 +242,7 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
                 fontWeight: 600,
                 color: AXIS_INK,
                 letterSpacing: ".1em",
-                borderBottom: "1px solid #1e2c44",
+                borderBottom: "1px solid var(--line)",
               }}
             >
               {["時刻", "端末", "イベント", "プロパティ", "機種"].map((h) => (
@@ -236,7 +264,7 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
                   gridTemplateColumns:
                     "76px minmax(90px,1fr) minmax(120px,1.2fr) minmax(160px,2fr) minmax(140px,1.2fr)",
                   fontSize: 11.5,
-                  borderBottom: "1px solid #131d31",
+                  borderBottom: "1px solid var(--surface)",
                   alignItems: "center",
                 }}
               >
@@ -260,7 +288,7 @@ export function InteractionsView({ interactions, now }: InteractionsViewProps) {
                   className="font-mono"
                   style={{
                     padding: "7px 12px",
-                    color: "#cdd8e8",
+                    color: "var(--ink)",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
@@ -319,8 +347,8 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
         display: "inline-flex",
         alignItems: "center",
         gap: 6,
-        background: "#13233d",
-        border: "1px solid #2c3f61",
+        background: "var(--soft)",
+        border: "1px solid var(--line)",
         color: PRIMARY_INK,
         borderRadius: 999,
         padding: "3px 10px",
@@ -342,7 +370,7 @@ function StatTile({ label, value }: { label: string; value: number }) {
       style={{
         flex: 1,
         background: SURFACE,
-        border: "1px solid #22324f",
+        border: "1px solid var(--line)",
         borderRadius: 11,
         padding: "10px 14px",
       }}
@@ -376,7 +404,7 @@ function RankCard({
         flex: 1,
         minWidth: 0,
         background: SURFACE,
-        border: "1px solid #22324f",
+        border: "1px solid var(--line)",
         borderRadius: 11,
         padding: "12px 14px",
       }}
@@ -411,7 +439,7 @@ function RankCard({
               alignItems: "center",
               gap: 8,
               width: "100%",
-              background: active ? "#13233d" : "transparent",
+              background: active ? "var(--soft)" : "transparent",
               border: "none",
               borderRadius: 5,
               padding: "4px 6px",
@@ -449,7 +477,7 @@ function RankCard({
               className="font-mono"
               style={{
                 fontSize: 11,
-                color: "#cdd8e8",
+                color: "var(--ink)",
                 textAlign: "right",
                 fontVariantNumeric: "tabular-nums",
               }}

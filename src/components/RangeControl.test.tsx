@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { beforeAll, afterEach, expect, it, vi } from "vite-plus/test";
 import { HOUR, type ObservationRange } from "../observationRange";
 import { RangeControl } from "./RangeControl";
+beforeAll(() => {
+  // jsdom does not implement the native dialog methods.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -34,7 +43,9 @@ it("advances the seek ceiling while idle, freezes it during a drag, and uses ser
   }
   const ui = render(<Harness />);
   await act(async () => {
+    fireEvent.click(ui.getByRole("button", { name: "観測期間" }));
     fireEvent.click(ui.getByRole("button", { name: "1時間" }));
+    fireEvent.click(ui.getByRole("button", { name: "適用" }));
   });
   expect(change).toHaveBeenLastCalledWith({ from: initial - HOUR, to: initial });
   const slider = ui.getByRole("slider") as HTMLInputElement;
@@ -52,6 +63,7 @@ it("advances the seek ceiling while idle, freezes it during a drag, and uses ser
     fireEvent.keyUp(slider, { key: "End" });
   });
   expect(change).toHaveBeenLastCalledWith({ from: serverTime - HOUR, to: serverTime });
+  fireEvent.click(ui.getByRole("button", { name: "観測期間" }));
   fireEvent.click(ui.getByRole("button", { name: "期間指定" }));
   const future = new Date(serverTime + 60000);
   const localTime = new Date(future.getTime() - future.getTimezoneOffset() * 60000)

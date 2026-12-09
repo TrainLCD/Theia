@@ -81,6 +81,11 @@ export default defineMiddleware(async (event) => {
     return redirect("/", event.res.headers);
   }
   if (active) return;
+  if (
+    method === "GET" &&
+    (pathname === "/login-map-light.png" || pathname === "/login-map-dark.png")
+  )
+    return;
   if (pathname === "/" && (method === "GET" || method === "HEAD")) return redirect("/login");
   throw new HTTPError({ status: 401 });
 });
