@@ -56,7 +56,7 @@ export function EngineerView({
             flex: 1,
             minHeight: 0,
             overflowY: "auto",
-            border: "1px solid var(--line)",
+            border: "1px solid #1a2740",
             borderRadius: 10,
           }}
         >
@@ -78,8 +78,8 @@ export function EngineerView({
         className="engineer-sidebar"
         style={{
           flex: "none",
-          borderLeft: "1px solid var(--line)",
-          background: "var(--surface)",
+          borderLeft: "1px solid #1e2c44",
+          background: "#0a101d",
           display: "flex",
           flexDirection: "column",
           overflowY: "auto",
@@ -110,25 +110,23 @@ function FilterBar({
 }) {
   return (
     <div className="diagnostic-filters" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      <div
-        style={{ fontSize: 12, fontWeight: 600, color: "var(--secondary)", letterSpacing: ".14em" }}
-      >
+      <div style={{ fontSize: 12, fontWeight: 600, color: "#8597b3", letterSpacing: ".14em" }}>
         全端末診断
       </div>
       <div style={{ flex: 1 }} />
-      <FilterChip on={filter === "all"} color="var(--ink)" onClick={() => onFilter("all")}>
+      <FilterChip on={filter === "all"} color="#cdd8e8" onClick={() => onFilter("all")}>
         すべて {counts.total}
       </FilterChip>
-      <FilterChip on={filter === "alert"} color="var(--warning)" onClick={() => onFilter("alert")}>
+      <FilterChip on={filter === "alert"} color="#fbbf24" onClick={() => onFilter("alert")}>
         警告 {counts.alerts}
       </FilterChip>
-      <FilterChip on={filter === "error"} color="var(--danger)" onClick={() => onFilter("error")}>
+      <FilterChip on={filter === "error"} color="#f87171" onClick={() => onFilter("error")}>
         エラー {counts.err}
       </FilterChip>
-      <FilterChip on={filter === "comm"} color="var(--ink)" onClick={() => onFilter("comm")}>
+      <FilterChip on={filter === "comm"} color="#cdd8e8" onClick={() => onFilter("comm")}>
         通信異常 {counts.commBad}
       </FilterChip>
-      <FilterChip on={filter === "fix"} color="var(--danger)" onClick={() => onFilter("fix")}>
+      <FilterChip on={filter === "fix"} color="#f87171" onClick={() => onFilter("fix")}>
         要修正 {counts.needsFix}
       </FilterChip>
     </div>
@@ -149,12 +147,11 @@ function FilterChip({
   return (
     <button
       onClick={onClick}
-      aria-pressed={on}
       style={{
         padding: "6px 12px",
         borderRadius: 7,
-        border: `1px solid ${on ? "var(--ink)" : "var(--line)"}`,
-        background: on ? "var(--soft)" : "var(--surface)",
+        border: `1px solid ${on ? "#e6edf7" : "#1e2c44"}`,
+        background: on ? "#1a2333" : "#0c1322",
         color,
         fontFamily: "inherit",
         fontSize: 11.5,
@@ -175,10 +172,10 @@ function TableHeader() {
         gap: 0,
         position: "sticky",
         top: 0,
-        background: "var(--surface)",
-        borderBottom: "1px solid var(--line)",
+        background: "#0d1626",
+        borderBottom: "1px solid #1e2c44",
         fontSize: 10,
-        color: "var(--secondary)",
+        color: "#6b7d9c",
         fontWeight: 600,
         letterSpacing: ".06em",
         zIndex: 2,
@@ -229,8 +226,8 @@ function TableRow({
       onClick={onSelect}
       style={{
         gap: 0,
-        borderBottom: "1px solid var(--surface)",
-        background: selected ? "var(--soft)" : "transparent",
+        borderBottom: "1px solid #131d31",
+        background: selected ? "#1a2333" : "transparent",
         cursor: "pointer",
         alignItems: "center",
         fontSize: 11.5,
@@ -244,7 +241,7 @@ function TableRow({
           style={{
             fontSize: 8.5,
             fontWeight: 700,
-            color: "var(--surface)",
+            color: "#0a101d",
             background: tr.typeColor,
             padding: "1px 5px",
             borderRadius: 3,
@@ -253,34 +250,28 @@ function TableRow({
         >
           {tr.type}
         </span>
-        <span className="font-mono" style={{ fontWeight: 600, color: "var(--ink)" }}>
+        <span className="font-mono" style={{ fontWeight: 600, color: "#dbe6f5" }}>
           {tr.no}
         </span>
         <BatteryBadge tr={tr} fontSize={10} />
       </div>
-      <div data-label="路線" style={{ padding: "9px 12px", color: "var(--secondary)" }}>
+      <div data-label="路線" style={{ padding: "9px 12px", color: "#aeb9cc" }}>
         <span style={{ color: tr.lineColor }}>●</span> {tr.lineName}
       </div>
       <div
         data-label="速度"
         className="font-mono"
-        style={{ padding: "9px 12px", color: "var(--ink)" }}
+        style={{ padding: "9px 12px", color: "#cdd8e8" }}
       >
         {tr.speed}
-        <span style={{ fontSize: 9.5, color: "var(--secondary)", marginLeft: 3 }}>km/h</span>
+        <span style={{ fontSize: 9.5, color: "#6b7d9c", marginLeft: 3 }}>km/h</span>
       </div>
       <div
         data-label="測位精度"
         style={{ padding: "9px 12px", display: "flex", alignItems: "center", gap: 8 }}
       >
         <div
-          style={{
-            flex: 1,
-            height: 5,
-            borderRadius: 3,
-            background: "var(--line)",
-            overflow: "hidden",
-          }}
+          style={{ flex: 1, height: 5, borderRadius: 3, background: "#1b2740", overflow: "hidden" }}
         >
           <div style={{ width: `${tr.conf}%`, height: "100%", background: tr.confColor }} />
         </div>
@@ -307,7 +298,7 @@ function TableRow({
         </span>
       </div>
       <div data-label="エラーコード" style={{ padding: "9px 12px", fontSize: 10.5, minWidth: 0 }}>
-        <div className="font-mono" style={{ color: "var(--secondary)" }}>
+        <div className="font-mono" style={{ color: "#94a3b8" }}>
           {tr.errorCodes}
         </div>
         {summary.worst != null && (
@@ -328,12 +319,12 @@ function DiagnosticsPanel({
   triage: Map<string, TriageJudgement>;
 }) {
   return (
-    <div style={{ padding: 16, borderBottom: "1px solid var(--line)" }}>
+    <div style={{ padding: 16, borderBottom: "1px solid #1e2c44" }}>
       <div
         style={{
           fontSize: 12,
           fontWeight: 600,
-          color: "var(--secondary)",
+          color: "#8597b3",
           letterSpacing: ".14em",
           marginBottom: 12,
         }}
@@ -345,7 +336,7 @@ function DiagnosticsPanel({
           style={{
             fontSize: 10,
             fontWeight: 700,
-            color: "var(--surface)",
+            color: "#0a101d",
             background: engSel.typeColor,
             padding: "2px 7px",
             borderRadius: 4,
@@ -379,7 +370,7 @@ function DiagnosticsPanel({
         <DiagTile label="速度">
           <span className="font-mono" style={{ fontSize: 20, fontWeight: 600 }}>
             {engSel.speed}
-            <span style={{ fontSize: 10, color: "var(--secondary)" }}> km/h</span>
+            <span style={{ fontSize: 10, color: "#6b7d9c" }}> km/h</span>
           </span>
         </DiagTile>
         <DiagTile label="測位精度">
@@ -388,7 +379,7 @@ function DiagnosticsPanel({
             style={{ fontSize: 20, fontWeight: 600, color: engSel.confColor }}
           >
             {engSel.meters != null ? `±${engSel.meters}` : "—"}
-            <span style={{ fontSize: 10, color: "var(--secondary)" }}> m</span>
+            <span style={{ fontSize: 10, color: "#6b7d9c" }}> m</span>
           </span>
         </DiagTile>
         <DiagTile label="進行方向">
@@ -402,9 +393,7 @@ function DiagnosticsPanel({
           </span>
         </DiagTile>
       </div>
-      <div
-        style={{ fontSize: 10, color: "var(--secondary)", marginBottom: 7, letterSpacing: ".08em" }}
-      >
+      <div style={{ fontSize: 10, color: "#6b7d9c", marginBottom: 7, letterSpacing: ".08em" }}>
         検出されたエラー / 警告
       </div>
       {engSel.hasErrors ? (
@@ -455,7 +444,7 @@ function DiagnosticsPanel({
               <span
                 style={{
                   fontSize: 11.5,
-                  color: "var(--ink)",
+                  color: "#cdd8e8",
                   flex: 1,
                   minWidth: 0,
                   lineHeight: 1.4,
@@ -496,14 +485,9 @@ function DiagnosticsPanel({
 function DiagTile({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div
-      style={{
-        padding: 11,
-        background: "var(--surface)",
-        border: "1px solid var(--soft)",
-        borderRadius: 8,
-      }}
+      style={{ padding: 11, background: "#0c1322", border: "1px solid #18233a", borderRadius: 8 }}
     >
-      <div style={{ fontSize: 9.5, color: "var(--secondary)" }}>{label}</div>
+      <div style={{ fontSize: 9.5, color: "#6b7d9c" }}>{label}</div>
       <div>{children}</div>
     </div>
   );
@@ -522,7 +506,7 @@ function WorstList({
         style={{
           fontSize: 12,
           fontWeight: 600,
-          color: "var(--secondary)",
+          color: "#8597b3",
           letterSpacing: ".14em",
           marginBottom: 12,
         }}
@@ -533,7 +517,7 @@ function WorstList({
         {worst.map((w) => (
           <div key={w.id} onClick={() => onSelectTrain(w.id)} style={{ cursor: "pointer" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
-              <span className="font-mono" style={{ fontSize: 10.5, color: "var(--secondary)" }}>
+              <span className="font-mono" style={{ fontSize: 10.5, color: "#aeb9cc" }}>
                 {w.no} <span style={{ color: w.lineColor }}>●</span>
               </span>
               <span
@@ -543,9 +527,7 @@ function WorstList({
                 {w.meters != null ? `±${w.meters}m` : "—"}
               </span>
             </div>
-            <div
-              style={{ height: 6, borderRadius: 3, background: "var(--line)", overflow: "hidden" }}
-            >
+            <div style={{ height: 6, borderRadius: 3, background: "#1b2740", overflow: "hidden" }}>
               <div style={{ width: `${w.conf}%`, height: "100%", background: w.confColor }} />
             </div>
           </div>

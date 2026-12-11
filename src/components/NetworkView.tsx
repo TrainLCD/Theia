@@ -1,6 +1,6 @@
 import type { ObservationRange } from "../observationRange";
 import { ChevronDown } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type {
   FormattedAlert,
   LineMeta,
@@ -32,7 +32,6 @@ export interface NetworkViewProps {
   /** ログ本文ごとのトリアージ判定。後追いで届くので、無いアラートは時刻順のまま出す。 */
   triage: Map<string, TriageJudgement>;
   onSelectTrain: (id: string | null) => void;
-  onNavigate: (view: "engineer" | "map") => void;
 }
 
 export function NetworkView({
@@ -42,91 +41,32 @@ export function NetworkView({
   alerts,
   triage,
   onSelectTrain,
-  onNavigate,
 }: NetworkViewProps) {
   const [desktopSession, setDesktopSession] = useState<string | null>(null);
   const [mobileSession, setMobileSession] = useState<string | null>(null);
-  const deviceDialog = useRef<HTMLDialogElement>(null);
-  const [detailSession, setDetailSession] = useState<string | null>(null);
-  const devices = linesView.flatMap((line) => line.devices);
-  const measured = devices.filter((device) => device.meters !== null);
-  const attention = devices.filter((device) => device.isAlert);
-  const avgMeters = measured.length
-    ? Math.round(measured.reduce((sum, device) => sum + (device.meters ?? 0), 0) / measured.length)
-    : "—";
-  const worst = [...measured].sort((a, b) => (b.meters ?? 0) - (a.meters ?? 0)).slice(0, 5);
   return (
     <div className="split-view network-view">
-      <div className="network-overview">
-        <div className="overview-metrics">
-          {[
-            ["観測端末", devices.length, "台"],
-            [
-              "観測路線",
-              linesView.filter((line) => line.devices.some((device) => device.lineId !== null))
-                .length,
-              "路線",
-            ],
-            ["要確認", attention.length, "台"],
-            ["平均測位誤差", avgMeters, "m"],
-          ].map(([label, value, unit]) => (
-            <div key={label}>
-              <span>{label}</span>
-              <strong>
-                {value} <small>{unit}</small>
-              </strong>
-            </div>
-          ))}
+      <div
+        className="device-list"
+        style={{
+          flex: 1,
+          minWidth: 0,
+          display: "flex",
+          flexDirection: "column",
+          padding: "16px 18px",
+          gap: 11,
+          overflowY: "auto",
+          background: "radial-gradient(1200px 600px at 30% -10%, #0d1729, #080b12)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: "#8597b3", letterSpacing: ".14em" }}>
+            端末一覧
+          </div>
+          <div className="font-mono wide-only" style={{ fontSize: 10.5, color: "#51617a" }}>
+            クリックで端末を選択
+          </div>
         </div>
-        <div className="overview-highlights">
-          <section>
-            <h2>端末ごとの測位誤差</h2>
-            {worst.length ? (
-              worst.map((device) => (
-                <div className="accuracy-row" key={device.id}>
-                  <span>{device.no}</span>
-                  <meter
-                    min={0}
-                    max={Math.max(1, worst[0].meters ?? 1)}
-                    value={device.meters ?? 0}
-                  />
-                  <span>±{device.meters} m</span>
-                </div>
-              ))
-            ) : (
-              <p>測位記録はありません</p>
-            )}
-          </section>
-          <section>
-            <h2>要確認の端末</h2>
-            {attention.length ? (
-              attention.slice(0, 5).map((device) => (
-                <button key={device.id} onClick={() => onSelectTrain(device.id)}>
-                  {device.no} · {device.statusLabel}
-                </button>
-              ))
-            ) : (
-              <p>要確認の端末はありません</p>
-            )}
-          </section>
-        </div>
-        <div className="overview-actions">
-          <button
-            disabled={!devices.length}
-            onClick={() => {
-              onSelectTrain((sel ?? attention[0] ?? devices[0]).id);
-              setDetailSession(null);
-              deviceDialog.current?.showModal();
-            }}
-          >
-            端末詳細 ›
-          </button>
-          <button onClick={() => onNavigate("engineer")}>診断 ›</button>
-          <button onClick={() => onNavigate("map")}>路線図 ›</button>
-        </div>
-      </div>
-      <div className="device-list">
-        <h2 className="list-title">路線別の端末</h2>
         {linesView.length === 0 && <EmptyState />}
         {linesView.map((ln) => (
           <LineStrip
@@ -146,20 +86,19 @@ export function NetworkView({
         className="network-sidebar"
         style={{
           flex: "none",
-          borderLeft: "1px solid var(--line)",
-          background: "var(--surface)",
+          borderLeft: "1px solid #1e2c44",
+          background: "#0a101d",
           display: "flex",
           flexDirection: "column",
         }}
       >
         <div
           className="wide-only"
-          hidden={!sel}
           style={{
             flex: "none",
             maxHeight: "65%",
             overflowY: "auto",
-            borderBottom: "1px solid var(--line)",
+            borderBottom: "1px solid #1e2c44",
             padding: 16,
           }}
         >
@@ -167,7 +106,7 @@ export function NetworkView({
             style={{
               fontSize: 12,
               fontWeight: 600,
-              color: "var(--secondary)",
+              color: "#8597b3",
               letterSpacing: ".14em",
               marginBottom: 12,
             }}
@@ -187,22 +126,6 @@ export function NetworkView({
         </div>
         <AlertFeed alerts={alerts} triage={triage} />
       </aside>
-      <dialog ref={deviceDialog} className="detail-dialog" aria-label="端末詳細">
-        <button className="filter-trigger" onClick={() => deviceDialog.current?.close()}>
-          端末一覧へ戻る
-        </button>
-        <h2>端末詳細</h2>
-        {sel ? (
-          <SelectedDevicePanel
-            range={range}
-            sel={sel}
-            openSession={detailSession}
-            setOpenSession={setDetailSession}
-          />
-        ) : (
-          <EmptyState />
-        )}
-      </dialog>
     </div>
   );
 }
@@ -212,9 +135,9 @@ function EmptyState() {
     <div
       style={{
         padding: 32,
-        border: "1px dashed var(--line)",
+        border: "1px dashed #25344f",
         borderRadius: 10,
-        color: "var(--secondary)",
+        color: "#51617a",
         fontSize: 12,
         textAlign: "center",
         lineHeight: 1.7,
@@ -249,10 +172,9 @@ function LineStrip({
   const summary = useMemo(() => summarizeTrains(ln.devices, triage), [ln.devices, triage]);
   return (
     <div
-      className="device-line"
       style={{
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
+        background: "#0b1220",
+        border: "1px solid #1a2740",
         borderRadius: 10,
         padding: "13px 16px 14px",
         position: "relative",
@@ -273,7 +195,7 @@ function LineStrip({
         />
         <span style={{ fontSize: 13.5, fontWeight: 700 }}>{ln.meta.name}</span>
         <div style={{ flex: 1 }} />
-        <span className="font-mono" style={{ fontSize: 11, color: "var(--secondary)" }}>
+        <span className="font-mono" style={{ fontSize: 11, color: "#6b7d9c" }}>
           {ln.trainCount} 台
         </span>
         {ln.hasAlert && (
@@ -382,8 +304,8 @@ function LineStrip({
                       width: hovered ? 11 : 8,
                       height: hovered ? 11 : 8,
                       borderRadius: "50%",
-                      background: "var(--surface)",
-                      border: `2px solid ${hovered ? "var(--ink)" : "#3a4d6e"}`,
+                      background: "#0b1220",
+                      border: `2px solid ${hovered ? "#cdd8e8" : "#3a4d6e"}`,
                       transition: "width .12s, height .12s, border-color .12s",
                     }}
                   />
@@ -396,7 +318,7 @@ function LineStrip({
                       transformOrigin: "top left",
                       whiteSpace: "nowrap",
                       fontSize: 9.5,
-                      color: "var(--secondary)",
+                      color: "#8597b3",
                       fontWeight: 500,
                       marginTop: 4,
                       pointerEvents: "none",
@@ -471,8 +393,7 @@ function PositionedDeviceChip({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <div
       onClick={onClick}
       title={`${tr.no} · ${tr.statusLabel} · ${tr.dirText}`}
       style={{
@@ -509,8 +430,8 @@ function PositionedDeviceChip({
           padding: "3px 6px",
           width: 70,
           borderRadius: travelBorderRadius(tr.travelDir, 12, 3),
-          background: "var(--surface)",
-          border: `1.5px solid ${selected ? "var(--ink)" : tr.statusColor}`,
+          background: "#0e1830",
+          border: `1.5px solid ${selected ? "#e6edf7" : tr.statusColor}`,
           boxShadow: `0 0 8px ${tr.glowColor}`,
           transform: `scale(${selected ? 1.15 : 1})`,
           overflow: "hidden",
@@ -521,7 +442,7 @@ function PositionedDeviceChip({
           style={{
             fontSize: 9.5,
             fontWeight: 600,
-            color: "var(--ink)",
+            color: "#dbe6f5",
             lineHeight: 1.1,
             display: "block",
             whiteSpace: "nowrap",
@@ -555,7 +476,7 @@ function PositionedDeviceChip({
             style={{
               fontSize: 10,
               fontWeight: 600,
-              color: "var(--ink)",
+              color: "#dbe6f5",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -563,11 +484,11 @@ function PositionedDeviceChip({
             }}
           >
             {tr.speed}
-            <span style={{ fontSize: 8.5, color: "var(--secondary)", marginLeft: 2 }}>km/h</span>
+            <span style={{ fontSize: 8.5, color: "#6b7d9c", marginLeft: 2 }}>km/h</span>
           </span>
         </span>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -616,8 +537,8 @@ function DeviceChip({
           padding: "3px 8px",
           width: 78,
           borderRadius: travelBorderRadius(tr.travelDir, 14, 3),
-          background: "var(--surface)",
-          border: `1.5px solid ${selected ? "var(--ink)" : tr.statusColor}`,
+          background: "#0e1830",
+          border: `1.5px solid ${selected ? "#e6edf7" : tr.statusColor}`,
           boxShadow: `0 0 8px ${tr.glowColor}`,
           overflow: "hidden",
         }}
@@ -627,7 +548,7 @@ function DeviceChip({
           style={{
             fontSize: 10,
             fontWeight: 600,
-            color: "var(--ink)",
+            color: "#dbe6f5",
             lineHeight: 1.1,
             display: "block",
             whiteSpace: "nowrap",
@@ -668,7 +589,7 @@ function DeviceChip({
             }}
           >
             {tr.speed}
-            <span style={{ fontSize: 8.5, color: "var(--secondary)", marginLeft: 2 }}>km/h</span>
+            <span style={{ fontSize: 8.5, color: "#6b7d9c", marginLeft: 2 }}>km/h</span>
           </span>
         </span>
       </span>
@@ -690,19 +611,14 @@ function SelectedDevicePanel({
   return (
     <div
       className="device-detail"
-      style={{
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
-        borderRadius: 11,
-        padding: 15,
-      }}
+      style={{ background: "#0c1322", border: "1px solid #22324f", borderRadius: 11, padding: 15 }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 14 }}>
         <span
           style={{
             fontSize: 10,
             fontWeight: 700,
-            color: "var(--surface)",
+            color: "#0a101d",
             background: sel.typeColor,
             padding: "2px 7px",
             borderRadius: 4,
@@ -721,7 +637,7 @@ function SelectedDevicePanel({
         </span>
       </div>
       <div style={{ display: "flex", gap: 12, marginBottom: 14 }}>
-        <Dial value={sel.speed} unit="km/h" pct={sel.speedPct} color="var(--ink)" />
+        <Dial value={sel.speed} unit="km/h" pct={sel.speedPct} color="#e6edf7" />
         <Dial
           value={sel.meters != null ? `±${sel.meters}` : "—"}
           unit="精度 m"
@@ -739,14 +655,14 @@ function SelectedDevicePanel({
           }}
         >
           <div>
-            <div style={{ fontSize: 9.5, color: "var(--secondary)" }}>通信</div>
+            <div style={{ fontSize: 9.5, color: "#6b7d9c" }}>通信</div>
             <div style={{ fontSize: 13, fontWeight: 600, color: sel.commColor }}>
               {sel.commLabel}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 9.5, color: "var(--secondary)" }}>最終受信</div>
-            <div style={{ fontSize: 12, color: "var(--ink)" }}>{sel.staleSec}秒前</div>
+            <div style={{ fontSize: 9.5, color: "#6b7d9c" }}>最終受信</div>
+            <div style={{ fontSize: 12, color: "#cdd8e8" }}>{sel.staleSec}秒前</div>
           </div>
         </div>
       </div>
@@ -755,8 +671,8 @@ function SelectedDevicePanel({
           display: "flex",
           gap: 8,
           padding: "9px 11px",
-          background: "var(--surface)",
-          border: "1px solid var(--soft)",
+          background: "#0a1120",
+          border: "1px solid #18233a",
           borderRadius: 8,
           marginBottom: 12,
         }}
@@ -815,7 +731,7 @@ function SelectedDevicePanel({
               <span
                 style={{
                   fontSize: 11.5,
-                  color: "var(--ink)",
+                  color: "#cdd8e8",
                   flex: 1,
                   minWidth: 0,
                   lineHeight: 1.35,
@@ -851,8 +767,8 @@ function SelectedDevicePanel({
 function Cell({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ flex: 1 }}>
-      <div style={{ fontSize: 9.5, color: "var(--secondary)" }}>{label}</div>
-      <div style={{ fontSize: 12, color: "var(--ink)" }}>{children}</div>
+      <div style={{ fontSize: 9.5, color: "#6b7d9c" }}>{label}</div>
+      <div style={{ fontSize: 12, color: "#cdd8e8" }}>{children}</div>
     </div>
   );
 }
@@ -862,12 +778,12 @@ function SelectedDevicePlaceholder() {
     <div
       style={{
         height: 170,
-        border: "1px dashed var(--line)",
+        border: "1px dashed #25344f",
         borderRadius: 10,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: "var(--secondary)",
+        color: "#51617a",
         fontSize: 12,
         textAlign: "center",
         lineHeight: 1.7,
@@ -914,14 +830,7 @@ function AlertFeed({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-        <span
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            color: "var(--secondary)",
-            letterSpacing: ".14em",
-          }}
-        >
+        <span style={{ fontSize: 12, fontWeight: 600, color: "#8597b3", letterSpacing: ".14em" }}>
           アラートフィード
         </span>
         <span
@@ -951,9 +860,7 @@ function AlertFeed({
           <AlertItem key={i} a={a} judgement={triage.get(a.key)} />
         ))}
         {ordered.length === 0 && (
-          <div style={{ color: "var(--secondary)", fontSize: 11, padding: "16px 4px" }}>
-            アラートなし
-          </div>
+          <div style={{ color: "#51617a", fontSize: 11, padding: "16px 4px" }}>アラートなし</div>
         )}
       </div>
     </div>
@@ -978,9 +885,9 @@ function SortToggle({ sort, onChange }: { sort: AlertSort; onChange: (next: Aler
             style={{
               fontSize: 10,
               fontWeight: 600,
-              color: active ? "var(--ink)" : "var(--secondary)",
+              color: active ? "#dbe6f5" : "#51617a",
               background: active ? "#17233a" : "transparent",
-              border: `1px solid ${active ? "#2b3d5e" : "var(--line)"}`,
+              border: `1px solid ${active ? "#2b3d5e" : "#1a2740"}`,
               padding: "2px 7px",
               borderRadius: 5,
               cursor: "pointer",
@@ -1002,14 +909,14 @@ function AlertItem({ a, judgement }: { a: FormattedAlert; judgement?: TriageJudg
         gap: 10,
         alignItems: "flex-start",
         padding: "9px 11px",
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
+        background: "#0d1626",
+        border: "1px solid #1a2740",
         borderLeft: `3px solid ${a.color}`,
         borderRadius: 7,
         animation: "fadeIn .3s ease",
       }}
     >
-      <div className="font-mono" style={{ fontSize: 10, color: "var(--secondary)", paddingTop: 1 }}>
+      <div className="font-mono" style={{ fontSize: 10, color: "#51617a", paddingTop: 1 }}>
         {a.time}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -1026,17 +933,14 @@ function AlertItem({ a, judgement }: { a: FormattedAlert; judgement?: TriageJudg
           >
             {a.tag}
           </span>
-          <span
-            className="font-mono"
-            style={{ fontSize: 11, color: "var(--ink)", fontWeight: 600 }}
-          >
+          <span className="font-mono" style={{ fontSize: 11, color: "#dbe6f5", fontWeight: 600 }}>
             {a.code}
           </span>
         </div>
         <div
           className="alert-message"
           style={{
-            color: "var(--secondary)",
+            color: "#aeb9cc",
             marginTop: 3,
             overflowWrap: "anywhere",
             wordBreak: "break-word",
@@ -1045,10 +949,10 @@ function AlertItem({ a, judgement }: { a: FormattedAlert; judgement?: TriageJudg
         >
           {a.label}
         </div>
-        <div style={{ fontSize: 10, color: "var(--secondary)", marginTop: 2 }}>
+        <div style={{ fontSize: 10, color: "#6b7d9c", marginTop: 2 }}>
           <span style={{ color: a.lineColor }}>●</span> {a.line} · {a.device}
         </div>
-        <details className="mt-1 break-all text-xs text-[var(--secondary)]">
+        <details className="mt-1 break-all text-xs text-[#aeb9cc]">
           <summary className="cursor-pointer">調査用 ID</summary>
           <p>イベント　{a.eventId ?? "—"}</p>
           <p>乗車セッション　{a.sessionId ?? "—"}</p>

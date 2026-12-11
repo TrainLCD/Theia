@@ -63,9 +63,10 @@ export function MapView({ data, sel, onSelectTrain }: MapViewProps) {
       style={{
         position: "absolute",
         inset: 0,
-        background: "var(--soft)",
+        background: "radial-gradient(1400px 800px at 50% 18%, #0c1626, #070a10)",
       }}
     >
+      <GridBackground />
       <TopLeftLabel />
       <Canvas
         data={fitted}
@@ -74,29 +75,34 @@ export function MapView({ data, sel, onSelectTrain }: MapViewProps) {
         hiddenLineIds={hiddenLineIds}
       />
       {sel && <SelectedCard sel={sel} />}
-      <Legend
-        onShowAll={() => setHiddenLineIds(new Set())}
-        lines={data.lines}
-        hiddenLineIds={hiddenLineIds}
-        onToggleLine={toggleLine}
-      />
+      <Legend lines={data.lines} hiddenLineIds={hiddenLineIds} onToggleLine={toggleLine} />
       {data.lines.length === 0 && <Empty />}
     </div>
+  );
+}
+
+function GridBackground() {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        backgroundImage:
+          "linear-gradient(rgba(120,150,200,.05) 1px, transparent 1px)," +
+          "linear-gradient(90deg, rgba(120,150,200,.05) 1px, transparent 1px)",
+        backgroundSize: "46px 46px",
+      }}
+    />
   );
 }
 
 function TopLeftLabel() {
   return (
     <div className="map-heading">
-      <div
-        style={{ fontSize: 12, fontWeight: 600, color: "var(--secondary)", letterSpacing: ".14em" }}
-      >
-        駅と端末の位置
+      <div style={{ fontSize: 12, fontWeight: 600, color: "#8597b3", letterSpacing: ".14em" }}>
+        路線マップ — 全路線
       </div>
-      <div
-        className="font-mono"
-        style={{ fontSize: 10.5, color: "var(--secondary)", marginTop: 3 }}
-      >
+      <div className="font-mono" style={{ fontSize: 10.5, color: "#51617a", marginTop: 3 }}>
         ▶ 進行方向 · 端末を選択
       </div>
     </div>
@@ -359,7 +365,7 @@ function StationDot({
           height: hovered ? 10 : 7,
           borderRadius: "50%",
           background: "#0a0f18",
-          border: `1.5px solid ${hovered ? "var(--ink)" : "var(--secondary)"}`,
+          border: `1.5px solid ${hovered ? "#cdd8e8" : "#46597b"}`,
           transition: "width .12s, height .12s, border-color .12s",
         }}
       />
@@ -451,8 +457,8 @@ function TrainMarker({
           width: 15,
           height: 15,
           borderRadius: "50%",
-          background: "var(--surface)",
-          border: `2px solid ${selected ? "var(--ink)" : tr.statusColor}`,
+          background: "#0e1830",
+          border: `2px solid ${selected ? "#e6edf7" : tr.statusColor}`,
           boxShadow: `0 0 9px ${tr.glowColor}`,
           display: "flex",
           alignItems: "center",
@@ -467,12 +473,10 @@ function TrainMarker({
 }
 
 function Legend({
-  onShowAll,
   lines,
   hiddenLineIds,
   onToggleLine,
 }: {
-  onShowAll: () => void;
   lines: MapLineView[];
   hiddenLineIds: Set<number>;
   onToggleLine: (id: number) => void;
@@ -483,8 +487,8 @@ function Legend({
       className="map-legend"
       style={{
         zIndex: 4,
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
+        background: "rgba(10,16,29,.82)",
+        border: "1px solid #1e2c44",
         borderRadius: 10,
         padding: "12px 14px",
         backdropFilter: "blur(6px)",
@@ -492,10 +496,11 @@ function Legend({
         overflowY: "auto",
       }}
     >
-      <div className="route-options">
-        <button className="filter-trigger" onClick={onShowAll}>
-          全路線
-        </button>
+      <div style={{ fontSize: 10, color: "#6b7d9c", letterSpacing: ".1em", marginBottom: 3 }}>
+        路線
+      </div>
+      <div style={{ fontSize: 9, color: "#51617a", marginBottom: 9 }}>路線を選んで表示を切替</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {lines.map((ln) => (
           <LegendRow
             key={ln.meta.id}
@@ -559,7 +564,7 @@ function LegendRow({
       <span
         style={{
           fontSize: 11.5,
-          color: "var(--ink)",
+          color: "#cdd8e8",
           flex: 1,
           minWidth: 0,
           whiteSpace: "nowrap",
@@ -570,16 +575,13 @@ function LegendRow({
       >
         {line.meta.name}
       </span>
-      <span
-        className="font-mono"
-        style={{ fontSize: 10.5, color: "var(--secondary)", flex: "none" }}
-      >
+      <span className="font-mono" style={{ fontSize: 10.5, color: "#6b7d9c", flex: "none" }}>
         {line.count}
       </span>
       {hidden ? (
-        <EyeOff size={13} color="var(--secondary)" style={{ flex: "none" }} />
+        <EyeOff size={13} color="#6b7d9c" style={{ flex: "none" }} />
       ) : (
-        <Eye size={13} color="var(--secondary)" style={{ flex: "none" }} />
+        <Eye size={13} color="#8597b3" style={{ flex: "none" }} />
       )}
     </button>
   );
@@ -591,12 +593,12 @@ function SelectedCard({ sel }: { sel: TrainView }) {
       className="map-detail"
       style={{
         zIndex: 4,
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
+        background: "rgba(12,19,34,.9)",
+        border: "1px solid #22324f",
         borderRadius: 12,
         padding: 15,
         backdropFilter: "blur(8px)",
-        boxShadow: "var(--card-shadow)",
+        boxShadow: "0 12px 36px rgba(0,0,0,.5)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 13 }}>
@@ -604,7 +606,7 @@ function SelectedCard({ sel }: { sel: TrainView }) {
           style={{
             fontSize: 10,
             fontWeight: 700,
-            color: "var(--surface)",
+            color: "#0a101d",
             background: sel.typeColor,
             padding: "2px 7px",
             borderRadius: 4,
@@ -626,7 +628,7 @@ function SelectedCard({ sel }: { sel: TrainView }) {
         <Tile label="速度">
           <span className="font-mono" style={{ fontSize: 18, fontWeight: 600 }}>
             {sel.speed}
-            <span style={{ fontSize: 9, color: "var(--secondary)" }}> km/h</span>
+            <span style={{ fontSize: 9, color: "#6b7d9c" }}> km/h</span>
           </span>
         </Tile>
         <Tile label="測位精度">
@@ -635,7 +637,7 @@ function SelectedCard({ sel }: { sel: TrainView }) {
             style={{ fontSize: 18, fontWeight: 600, color: sel.confColor }}
           >
             {sel.meters != null ? `±${sel.meters}` : "—"}
-            <span style={{ fontSize: 9, color: "var(--secondary)" }}> m</span>
+            <span style={{ fontSize: 9, color: "#6b7d9c" }}> m</span>
           </span>
         </Tile>
         <Tile label="通信">
@@ -651,10 +653,10 @@ function SelectedCard({ sel }: { sel: TrainView }) {
           gap: 7,
           marginTop: 11,
           fontSize: 11,
-          color: "var(--secondary)",
+          color: "#aeb9cc",
         }}
       >
-        <span style={{ color: "var(--secondary)" }}>駅</span> {sel.nextStation}
+        <span style={{ color: "#6b7d9c" }}>駅</span> {sel.nextStation}
       </div>
     </div>
   );
@@ -666,13 +668,13 @@ function Tile({ label, children }: { label: string; children: ReactNode }) {
       style={{
         flex: 1,
         padding: 10,
-        background: "var(--surface)",
-        border: "1px solid var(--soft)",
+        background: "#0a1120",
+        border: "1px solid #18233a",
         borderRadius: 8,
         minWidth: 0,
       }}
     >
-      <div style={{ fontSize: 9.5, color: "var(--secondary)" }}>{label}</div>
+      <div style={{ fontSize: 9.5, color: "#6b7d9c" }}>{label}</div>
       <div>{children}</div>
     </div>
   );
@@ -691,7 +693,6 @@ function ZoomControls({
 }) {
   return (
     <div
-      className="map-zoom"
       style={{
         position: "absolute",
         right: 16,
@@ -700,8 +701,8 @@ function ZoomControls({
         display: "flex",
         flexDirection: "column",
         gap: 6,
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
+        background: "rgba(10,16,29,.82)",
+        border: "1px solid #1e2c44",
         borderRadius: 10,
         padding: 6,
         backdropFilter: "blur(6px)",
@@ -712,7 +713,7 @@ function ZoomControls({
         className="font-mono"
         style={{
           fontSize: 10,
-          color: "var(--secondary)",
+          color: "#8597b3",
           textAlign: "center",
           letterSpacing: ".06em",
         }}
@@ -751,9 +752,9 @@ function ZoomButton({
         width: 30,
         height: small ? 24 : 28,
         borderRadius: 6,
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
-        color: disabled ? "#3a4866" : "var(--ink)",
+        background: "#0e1830",
+        border: "1px solid #22324f",
+        color: disabled ? "#3a4866" : "#cdd8e8",
         fontSize: small ? 14 : 17,
         lineHeight: 1,
         cursor: disabled ? "default" : "pointer",
@@ -777,7 +778,7 @@ function Empty() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: "var(--secondary)",
+        color: "#51617a",
         fontSize: 12,
         letterSpacing: ".1em",
       }}

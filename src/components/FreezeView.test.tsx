@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { beforeAll, afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { ExternalLineMeta } from "../types";
 import type { FreezeQuery, FreezeState } from "../useThqFreezes";
 import { ViewSettingsProvider } from "../useViewSetting";
@@ -71,15 +71,6 @@ function renderView(freeze: FreezeState, onChangeQuery: (q: FreezeQuery) => void
   );
 }
 
-beforeAll(() => {
-  // jsdom does not implement the native dialog methods.
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
-});
 afterEach(cleanup);
 
 describe("FreezeView", () => {
@@ -129,10 +120,7 @@ describe("FreezeView", () => {
     const { getByText } = renderView(state(), (q) => {
       next = q;
     });
-    fireEvent.click(getByText("欠落の集計条件", { selector: "button" }));
     fireEvent.click(getByText("3分"));
-    expect(next).toBeNull();
-    fireEvent.click(getByText("適用"));
     expect(next).toMatchObject({ gapThresholdMs: 180_000 });
   });
 

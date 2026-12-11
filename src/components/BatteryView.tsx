@@ -8,7 +8,7 @@ export interface BatteryViewProps {
   now: number;
 }
 
-// dataviz スキルの検証済みカテゴリカルパレット(ダーク面 var(--surface) で全チェック通過)。
+// dataviz スキルの検証済みカテゴリカルパレット(ダーク面 #0c1322 で全チェック通過)。
 // スロットは初出順で固定し、フィルタや並び替えで色が変わらないようにする。
 const SERIES_COLORS = [
   "#3987e5",
@@ -22,11 +22,11 @@ const SERIES_COLORS = [
 ];
 const MAX_PLOTTED = SERIES_COLORS.length;
 
-const SURFACE = "var(--surface)";
-const GRID = "var(--line)";
-const AXIS_INK = "var(--secondary)";
-const PRIMARY_INK = "var(--ink)";
-const SECONDARY_INK = "var(--secondary)";
+const SURFACE = "#0c1322";
+const GRID = "#131d31";
+const AXIS_INK = "#6b7d9c";
+const PRIMARY_INK = "#e6edf7";
+const SECONDARY_INK = "#8597b3";
 
 const GAP_BREAK_MS = 10 * 60_000;
 const TOOLTIP_TOLERANCE_MS = 5 * 60_000;
@@ -43,9 +43,10 @@ const WINDOW_PRESETS: { label: string; ms: number | null }[] = [
 ];
 
 const ML = 44;
-
+const MR = 132;
 const MT = 12;
 const MB = 26;
+const CHART_H = 380;
 
 interface Series {
   device: string;
@@ -98,27 +99,16 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
   const [windowMs, setWindowMs] = useViewSetting<number | null>("battery.windowMs", 60 * 60_000);
   const [hoverTs, setHoverTs] = useState<number | null>(null);
 
-  const [category, setCategory] = useViewSetting<"all" | "charging" | "low">(
-    "battery.category",
-    "all",
-  );
-  const series: Series[] = useMemo(
+  const allSeries: Series[] = useMemo(
     () =>
       Array.from(history.entries()).map(([device, samples], i) => ({
         device,
         // 9 台目以降は色を持たない(巡回させない): チャートには載せず表のみ。
-        color: i < MAX_PLOTTED ? SERIES_COLORS[i] : "var(--secondary)",
+        color: i < MAX_PLOTTED ? SERIES_COLORS[i] : "#3b4c68",
         samples,
       })),
     [history],
   );
-  const allSeries = series.filter(({ samples }) => {
-    const latest = samples.at(-1);
-    return (
-      category === "all" ||
-      (category === "charging" ? latest?.charging : latest != null && latest.pct <= 20)
-    );
-  });
   const plotted = allSeries.slice(0, MAX_PLOTTED);
   const overflow = allSeries.length - plotted.length;
 
@@ -145,8 +135,6 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
     tMax = tMax + 60_000;
   }
 
-  const CHART_H = width < 480 ? 220 : 320;
-  const MR = width < 480 ? 18 : 132;
   const plotW = Math.max(60, width - ML - MR);
   const plotH = CHART_H - MT - MB;
   const x = (ts: number) => ML + ((ts - tMin) / (tMax - tMin)) * plotW;
@@ -211,9 +199,9 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
   }, [windowed, tMin, tMax, plotH]);
 
   const xTicks = useMemo(() => {
-    const n = width < 480 ? 3 : 5;
+    const n = 5;
     return Array.from({ length: n }, (_, i) => tMin + ((tMax - tMin) * i) / (n - 1));
-  }, [tMin, tMax, width]);
+  }, [tMin, tMax]);
 
   const tooltipRows =
     hoverTs == null
@@ -237,22 +225,9 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
         padding: "16px 18px",
         gap: 11,
         overflowY: "auto",
-        background: "radial-gradient(1200px 600px at 30% -10%, var(--surface), var(--canvas))",
+        background: "radial-gradient(1200px 600px at 30% -10%, #0d1729, #080b12)",
       }}
     >
-      <div className="view-pills">
-        {(
-          [
-            ["all", "全て"],
-            ["charging", "充電中"],
-            ["low", "残量が少ない"],
-          ] as const
-        ).map(([id, label]) => (
-          <button key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
       <div className="battery-toolbar" style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <div
           style={{ fontSize: 12, fontWeight: 600, color: SECONDARY_INK, letterSpacing: ".14em" }}
@@ -266,14 +241,13 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
             return (
               <button
                 key={p.label}
-                aria-pressed={active}
                 onClick={() => {
                   setWindowMs(p.ms);
                   setHoverTs(null);
                 }}
                 style={{
-                  background: active ? "var(--soft)" : "transparent",
-                  border: "1px solid var(--line)",
+                  background: active ? "#1a2333" : "transparent",
+                  border: `1px solid ${active ? "#2c3f61" : "#1b2740"}`,
                   color: active ? PRIMARY_INK : AXIS_INK,
                   borderRadius: 6,
                   padding: "4px 10px",
@@ -293,7 +267,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
       <div
         style={{
           background: SURFACE,
-          border: "1px solid var(--line)",
+          border: "1px solid #22324f",
           borderRadius: 11,
           padding: 15,
         }}
@@ -370,7 +344,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                 stepHover(1);
               } else if (e.key === "Escape") setHoverTs(null);
             }}
-            style={{ position: "relative", outlineColor: "var(--line)" }}
+            style={{ position: "relative", outlineColor: "#2c3f61" }}
           >
             <svg
               width="100%"
@@ -421,14 +395,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                   {fmtHm(t)}
                 </text>
               ))}
-              <line
-                x1={ML}
-                x2={ML + plotW}
-                y1={y(0)}
-                y2={y(0)}
-                stroke="var(--line)"
-                strokeWidth={1}
-              />
+              <line x1={ML} x2={ML + plotW} y1={y(0)} y2={y(0)} stroke="#1e2c44" strokeWidth={1} />
 
               {windowed.map((s) => {
                 const segments: BatterySample[][] = [];
@@ -480,7 +447,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                 );
               })}
 
-              {(width < 480 ? [] : endLabels).map((e) => (
+              {endLabels.map((e) => (
                 <g key={e.device}>
                   <line
                     x1={ML + plotW + 6}
@@ -494,7 +461,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                     x={ML + plotW + 20}
                     y={e.yPos + 3.5}
                     fontSize={10}
-                    fill="var(--ink)"
+                    fill="#cdd8e8"
                     className="font-mono"
                   >
                     {e.device} {e.pct}%
@@ -509,7 +476,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                     x2={x(hoverTs)}
                     y1={MT}
                     y2={MT + plotH}
-                    stroke="var(--secondary)"
+                    stroke="#3b4c68"
                     strokeWidth={1}
                   />
                   {tooltipRows.map(
@@ -537,8 +504,8 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                   top: MT + 4,
                   left: Math.min(x(hoverTs) + 10, width - 190),
                   width: 176,
-                  background: "var(--surface)",
-                  border: "1px solid var(--line)",
+                  background: "#0a1120",
+                  border: "1px solid #22324f",
                   borderRadius: 8,
                   padding: "8px 10px",
                   pointerEvents: "none",
@@ -598,7 +565,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
       <div
         style={{
           background: SURFACE,
-          border: "1px solid var(--line)",
+          border: "1px solid #22324f",
           borderRadius: 11,
           overflow: "hidden",
         }}
@@ -619,7 +586,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                 fontWeight: 600,
                 color: AXIS_INK,
                 letterSpacing: ".1em",
-                borderBottom: "1px solid var(--line)",
+                borderBottom: "1px solid #1e2c44",
               }}
             >
               {["端末", "現在", "最小", "最大", "変化", "充電", "最終更新"].map((h) => (
@@ -652,8 +619,8 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                     gridTemplateColumns:
                       "minmax(140px,1.4fr) repeat(5, minmax(70px,1fr)) minmax(90px,1fr)",
                     fontSize: 11.5,
-                    color: "var(--ink)",
-                    borderBottom: "1px solid var(--surface)",
+                    color: "#cdd8e8",
+                    borderBottom: "1px solid #131d31",
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
@@ -665,7 +632,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                         width: 12,
                         height: 2,
                         borderRadius: 1,
-                        background: i < MAX_PLOTTED ? s.color : "var(--secondary)",
+                        background: i < MAX_PLOTTED ? s.color : "#3b4c68",
                         flex: "none",
                       }}
                     />
@@ -689,7 +656,7 @@ export function BatteryView({ history, views, now }: BatteryViewProps) {
                   <div
                     style={{
                       padding: "8px 12px",
-                      color: delta == null ? "var(--ink)" : delta < 0 ? "#f59e0b" : "#22c55e",
+                      color: delta == null ? "#cdd8e8" : delta < 0 ? "#f59e0b" : "#22c55e",
                     }}
                   >
                     {delta != null ? `${delta > 0 ? "+" : ""}${delta}%` : "—"}

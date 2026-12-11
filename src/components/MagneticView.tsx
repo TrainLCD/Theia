@@ -51,20 +51,23 @@ export function MagneticView({ range = null }: { range?: ObservationRange | null
             ]);
           }}
         >
-          <label className="grid min-w-0 grow gap-1.5 text-xs text-[var(--secondary)]">
+          <label className="grid min-w-0 grow gap-1.5 text-xs text-[#aebdd2]">
             乗車セッション ID
             <input
-              className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-sm text-[var(--ink)]"
+              className="rounded-md border border-[#2c3f61] bg-[#0c1322] px-3 py-2 font-mono text-sm text-[#e6edf7]"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="空欄で全乗車、複数の ID はカンマ区切り"
             />
           </label>
-          <button type="submit" className="primary-action">
+          <button
+            type="submit"
+            className="cursor-pointer rounded-md border border-[#2c3f61] bg-[#13233d] px-4 py-2 text-sm font-semibold"
+          >
             集計する
           </button>
         </form>
-        <div className="break-all text-xs text-[var(--secondary)]">
+        <div className="break-all text-xs text-[#aebdd2]">
           集計対象　{sessionIds.length ? sessionIds.join("、") : "全乗車"}
         </div>
         {range ? (
@@ -87,7 +90,7 @@ export function MagneticView({ range = null }: { range?: ObservationRange | null
             sessionId={sessionIds[0]}
           />
         ) : (
-          <p className="text-xs text-[var(--secondary)]">
+          <p className="text-xs text-[#aebdd2]">
             乗車セッション ID を 1 件指定すると、磁場・気圧の観測、IMU
             設定と到着判定の履歴を確認できます。
           </p>
@@ -106,14 +109,14 @@ function Comparison({ summary }: { summary: StopComparisonSummary }) {
   ] as const;
   return (
     <>
-      <section className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4">
+      <section className="rounded-lg border border-[#22324f] bg-[#0c1322] p-4">
         <h3 className="mb-4 font-semibold">
           比較記録　{summary.rides} 乗車・{summary.totalSegments} 区間
         </h3>
         <dl className="grid gap-4 sm:grid-cols-3">
           {coverage.map(([label, count]) => (
             <div key={label}>
-              <dt className="mb-1 text-xs text-[var(--secondary)]">{label}</dt>
+              <dt className="mb-1 text-xs text-[#aebdd2]">{label}</dt>
               <dd>
                 <span className="font-mono text-lg">{count}</span> 区間
               </dd>
@@ -122,9 +125,9 @@ function Comparison({ summary }: { summary: StopComparisonSummary }) {
         </dl>
       </section>
       <div className="grid items-start gap-4 md:grid-cols-2">
-        <section className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4">
+        <section className="rounded-lg border border-[#22324f] bg-[#0c1322] p-4">
           <h3 className="font-semibold">到着検出率</h3>
-          <p className="mt-1 mb-4 text-xs text-[var(--secondary)]">
+          <p className="mt-1 mb-4 text-xs text-[#aebdd2]">
             記録した実到着の前後 5 秒以内に停車を検出した割合
           </p>
           {targetArrivals === 0 ? (
@@ -147,7 +150,7 @@ function Comparison({ summary }: { summary: StopComparisonSummary }) {
                       </span>
                       <span
                         aria-hidden="true"
-                        className="col-span-2 h-1.5 overflow-hidden rounded bg-[var(--line)]"
+                        className="col-span-2 h-1.5 overflow-hidden rounded bg-[#1b2740]"
                       >
                         <span className="block h-full bg-[#5199df]" style={{ width: `${rate}%` }} />
                       </span>
@@ -158,9 +161,9 @@ function Comparison({ summary }: { summary: StopComparisonSummary }) {
             </dl>
           )}
         </section>
-        <section className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4">
+        <section className="rounded-lg border border-[#22324f] bg-[#0c1322] p-4">
           <h3 className="font-semibold">駅間での誤停車判定</h3>
-          <p className="mt-1 mb-4 text-xs text-[var(--secondary)]">
+          <p className="mt-1 mb-4 text-xs text-[#aebdd2]">
             実発車と実到着の両方を記録した {labeledSegments} 区間が対象
           </p>
           {labeledSegments === 0 ? (

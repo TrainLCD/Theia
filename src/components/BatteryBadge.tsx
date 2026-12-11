@@ -16,7 +16,7 @@ export function BatteryBadge({ tr, fontSize = 11 }: { tr: BatteryInfo; fontSize?
           style={{
             width: w,
             height: h,
-            border: "1px solid var(--secondary)",
+            border: "1px solid #3b4c68",
             borderRadius: 2,
             padding: 1.5,
             display: "inline-flex",
@@ -35,7 +35,7 @@ export function BatteryBadge({ tr, fontSize = 11 }: { tr: BatteryInfo; fontSize?
           style={{
             width: 2,
             height: Math.max(3, Math.round(h * 0.4)),
-            background: "var(--secondary)",
+            background: "#3b4c68",
             borderRadius: "0 1px 1px 0",
           }}
         />

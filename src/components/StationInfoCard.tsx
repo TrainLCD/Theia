@@ -11,23 +11,23 @@ export function StationInfoCard({ name, nameRoman, id, line }: StationInfoCardPr
   return (
     <div
       style={{
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
+        background: "rgba(10,16,29,.92)",
+        border: "1px solid #2b3f63",
         borderRadius: 8,
         padding: "9px 12px",
         backdropFilter: "blur(8px)",
-        boxShadow: "var(--card-shadow)",
+        boxShadow: "0 8px 22px rgba(0,0,0,.55)",
         minWidth: 150,
         whiteSpace: "nowrap",
       }}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ink)", lineHeight: 1.2 }}>
+      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#e6edf7", lineHeight: 1.2 }}>
         {name}
       </div>
       {nameRoman && (
         <div
           className="font-mono"
-          style={{ fontSize: 10, color: "var(--secondary)", marginTop: 2, lineHeight: 1.2 }}
+          style={{ fontSize: 10, color: "#6b7d9c", marginTop: 2, lineHeight: 1.2 }}
         >
           {nameRoman}
         </div>
@@ -39,7 +39,7 @@ export function StationInfoCard({ name, nameRoman, id, line }: StationInfoCardPr
           gap: 7,
           marginTop: 8,
           paddingTop: 8,
-          borderTop: "1px solid var(--line)",
+          borderTop: "1px solid #1a2740",
           fontSize: 11,
         }}
       >
@@ -48,7 +48,7 @@ export function StationInfoCard({ name, nameRoman, id, line }: StationInfoCardPr
         />
         <span
           style={{
-            color: "var(--ink)",
+            color: "#cdd8e8",
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
@@ -58,7 +58,7 @@ export function StationInfoCard({ name, nameRoman, id, line }: StationInfoCardPr
           {line.name}
         </span>
       </div>
-      <div className="font-mono" style={{ fontSize: 10, color: "var(--secondary)", marginTop: 4 }}>
+      <div className="font-mono" style={{ fontSize: 10, color: "#51617a", marginTop: 4 }}>
         ID {id}
       </div>
     </div>
