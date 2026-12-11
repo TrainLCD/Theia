@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { devtools } from "@tanstack/devtools-vite";
@@ -28,6 +30,19 @@ const config = defineConfig({
     },
   },
   plugins: lazyPlugins(() => [
+    {
+      name: "theia-service-worker",
+      apply: "build",
+      applyToEnvironment: (environment) => environment.name === "client",
+      generateBundle() {
+        const worker = readFileSync(new URL("./src/pwa/sw.js", import.meta.url), "utf8");
+        this.emitFile({
+          type: "asset",
+          fileName: "sw.js",
+          source: `// Build ${randomUUID()}\n${worker}`,
+        });
+      },
+    },
     devtools(),
     nitro({
       serverDir: "server",
