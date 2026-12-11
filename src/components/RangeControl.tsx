@@ -1,4 +1,3 @@
-import { Clock, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { HOUR, MAX_WIDTH, parseObservationDate, type ObservationRange } from "../observationRange";
 
@@ -16,9 +15,7 @@ export function RangeControl({
   onChange: (range: ObservationRange | null) => void;
   now: number;
 }) {
-  const filters = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState("recent");
-  const [draftEnd, setDraftEnd] = useState<number | null>(null);
   const [hours, setHours] = useState("1");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -98,7 +95,6 @@ export function RangeControl({
       setFrom(localInput(start));
       setTo(localInput(finish));
       onChange({ from: start, to: finish });
-      if (filters.current?.open) filters.current.close();
     } catch {
       if (!controller.signal.aborted)
         setError("サーバー時刻を取得できませんでした。もう一度お試しください。");
@@ -107,10 +103,7 @@ export function RangeControl({
     }
   }
   function recent(n: number) {
-    void apply({
-      width: Math.round(n * HOUR),
-      lookback: draftEnd === null ? 0 : Math.max(0, max - draftEnd),
-    });
+    void apply({ width: Math.round(n * HOUR), lookback: 0 });
   }
   function commit(endTime: number, seekToNow = false) {
     setDragBounds(null);
@@ -121,215 +114,160 @@ export function RangeControl({
     else void apply({ from: endTime - width, to: endTime }, endTime);
   }
   return (
-    <section className="observation-range">
-      <button
-        className="filter-trigger"
-        aria-label="観測期間"
-        onClick={() => {
-          setError("");
-          setMode("recent");
-          setDraftEnd(null);
-          setHours(String(range ? width / HOUR : 1));
-          filters.current?.showModal();
-        }}
-      >
-        <Clock size={16} aria-hidden="true" /> 観測期間
-      </button>
+    <details className="observation-range" open>
+      <summary>
+        観測期間 <b>{range ? "履歴" : "ライブ"}</b>{" "}
+        <span>
+          {end
+            ? (range || preview !== null
+                ? stamp(end - width) + " — "
+                : "初期履歴12時間 ＋ ライブ · ") +
+              stamp(end) +
+              " · " +
+              zone
+            : "—"}
+        </span>
+      </summary>
       <div className="range-panel">
-        <dialog
-          ref={filters}
-          className="filter-dialog"
-          aria-label="観測期間"
-          onCancel={() => pending.current?.abort()}
-        >
-          <h2>観測期間</h2>
-          <div className="range-actions">
-            <button aria-pressed={mode === "recent"} onClick={() => setMode("recent")}>
-              直近
-            </button>
-            <button
-              aria-pressed={mode === "dates"}
-              onClick={() => {
-                setError("");
-                setMode("dates");
-                setFrom(localInput(end - width));
-                setTo(localInput(end));
-              }}
-            >
-              期間指定
-            </button>
-          </div>
-          {mode === "recent" ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                recent(Number(hours));
-              }}
-            >
-              <div className="preset-row">
-                {[1, 6, 24].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-pressed={Number(hours) === n}
-                    onClick={() => setHours(String(n))}
-                  >
-                    {n}時間
-                  </button>
-                ))}
-              </div>
-              <label>
-                直近の時間数
-                <input
-                  type="number"
-                  min="0.001"
-                  max="2160"
-                  step="any"
-                  required
-                  value={hours}
-                  onChange={(e) => setHours(e.target.value)}
-                />
-              </label>
-              <button>適用</button>
-            </form>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void apply({ from: parseObservationDate(from), to: parseObservationDate(to) });
-              }}
-            >
-              <label>
-                開始日時
-                <input
-                  required
-                  type="datetime-local"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                />
-              </label>
-              <label>
-                終了日時（含まず）
-                <input
-                  required
-                  type="datetime-local"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                />
-              </label>
-              <button>適用</button>
-            </form>
-          )}
-          {error && <p role="alert">{error}</p>}
-          <label className="draft-timeline">
-            表示する時間帯
-            <input
-              type="range"
-              aria-label="適用する時間帯"
-              min={min}
-              max={max}
-              step="any"
-              disabled={!max}
-              value={draftEnd ?? end}
-              onChange={(event) => {
-                const next = Math.round(Number(event.target.value));
-                setDraftEnd(next);
-                if (mode === "dates") {
-                  const span = parseObservationDate(to) - parseObservationDate(from);
-                  setFrom(localInput(next - (span > 0 ? span : width)));
-                  setTo(localInput(next));
-                }
-              }}
-            />
-          </label>
-          <div className="range-scale">
-            <span>{now ? stamp(min) : "—"}</span>
-            <span>
-              {draftEnd ? stamp(draftEnd) : "現在"} {zone}
-            </span>
-          </div>
+        <div className="range-actions">
+          <button aria-pressed={mode === "recent"} onClick={() => setMode("recent")}>
+            直近
+          </button>
           <button
-            className="dialog-close"
-            aria-label="閉じる"
+            aria-pressed={mode === "dates"}
             onClick={() => {
-              pending.current?.abort();
-              filters.current?.close();
+              setError("");
+              setMode("dates");
+              setFrom(localInput(end - width));
+              setTo(localInput(end));
             }}
           >
-            <X size={18} />
+            期間指定
           </button>
-        </dialog>
-        {error && !filters.current?.open && <p role="alert">{error}</p>}
-        <details className="timeline" open={!!range}>
-          <summary>表示する時間帯</summary>
-          <label>
-            表示する時間帯
-            <input
-              aria-label="表示する時間帯"
-              type="range"
-              min={min}
-              max={max}
-              step="any"
-              value={end}
-              aria-valuetext={end ? stamp(end - width) + " — " + stamp(end) : ""}
-              disabled={live && !clock}
-              onPointerDown={() => setDragBounds({ min, max })}
-              onChange={(e) => {
-                const finish = Math.round(Number(e.target.value));
-                pending.current?.abort();
-                setPendingEnd(null);
-                setPreview(null);
-                setError("");
-                setFrom(localInput(finish - width));
-                setTo(localInput(finish));
-                onChange({ from: finish - width, to: finish });
-              }}
-              onPointerUp={() => setDragBounds(null)}
-              onBlur={(e) => commit(Number(e.currentTarget.value))}
-              onPointerCancel={() => {
-                setPreview(null);
-                setDragBounds(null);
-              }}
-              onKeyDown={(e) => {
-                const delta: Record<string, number> = {
-                  ArrowLeft: -1,
-                  ArrowDown: -1,
-                  ArrowRight: 1,
-                  ArrowUp: 1,
-                };
-                if (e.key in delta || e.key === "Home" || e.key === "End") {
-                  e.preventDefault();
-                  const t =
-                    e.key === "Home"
-                      ? min
-                      : e.key === "End"
-                        ? max
-                        : Math.max(min, Math.min(max, end + delta[e.key] * Math.min(width, HOUR)));
-                  setPreview(t);
-                }
-              }}
-              onKeyUp={(e) => commit(Number(e.currentTarget.value), e.key === "End")}
-            />
-          </label>
-          <div className="range-scale">
-            <span>{now ? stamp(min) : ""}</span>
-            <span>{now ? stamp(max) : ""}</span>
-          </div>
-          {range && (
-            <button
-              onClick={() => {
-                setPreview(null);
-                setError("");
-                pending.current?.abort();
-                setPendingEnd(null);
-                onChange(null);
-              }}
-            >
-              最新に戻る
-            </button>
-          )}
-        </details>
+        </div>
+        {mode === "recent" ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              recent(Number(hours));
+            }}
+          >
+            {[1, 6, 24].map((n) => (
+              <button key={n} type="button" onClick={() => recent(n)}>
+                {n}時間
+              </button>
+            ))}
+            <label>
+              直近{" "}
+              <input
+                type="number"
+                min="0.001"
+                max="2160"
+                step="any"
+                required
+                value={hours}
+                onChange={(e) => setHours(e.target.value)}
+              />{" "}
+              時間
+            </label>
+            <button>適用</button>
+          </form>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void apply({ from: parseObservationDate(from), to: parseObservationDate(to) });
+            }}
+          >
+            <label>
+              開始日時
+              <input
+                required
+                type="datetime-local"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </label>
+            <label>
+              終了日時（含まず）
+              <input
+                required
+                type="datetime-local"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </label>
+            <button>適用</button>
+          </form>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <label>
+          表示する時間帯
+          <input
+            aria-label="表示する時間帯"
+            type="range"
+            min={min}
+            max={max}
+            step="any"
+            value={end}
+            aria-valuetext={end ? stamp(end - width) + " — " + stamp(end) : ""}
+            disabled={live && !clock}
+            onPointerDown={() => setDragBounds({ min, max })}
+            onChange={(e) => {
+              const finish = Math.round(Number(e.target.value));
+              pending.current?.abort();
+              setPendingEnd(null);
+              setPreview(null);
+              setError("");
+              setFrom(localInput(finish - width));
+              setTo(localInput(finish));
+              onChange({ from: finish - width, to: finish });
+            }}
+            onPointerUp={() => setDragBounds(null)}
+            onBlur={(e) => commit(Number(e.currentTarget.value))}
+            onPointerCancel={() => {
+              setPreview(null);
+              setDragBounds(null);
+            }}
+            onKeyDown={(e) => {
+              const delta: Record<string, number> = {
+                ArrowLeft: -1,
+                ArrowDown: -1,
+                ArrowRight: 1,
+                ArrowUp: 1,
+              };
+              if (e.key in delta || e.key === "Home" || e.key === "End") {
+                e.preventDefault();
+                const t =
+                  e.key === "Home"
+                    ? min
+                    : e.key === "End"
+                      ? max
+                      : Math.max(min, Math.min(max, end + delta[e.key] * Math.min(width, HOUR)));
+                setPreview(t);
+              }
+            }}
+            onKeyUp={(e) => commit(Number(e.currentTarget.value), e.key === "End")}
+          />
+        </label>
+        <div className="range-scale">
+          <span>{now ? stamp(min) : ""}</span>
+          <span>{now ? stamp(max) : ""}</span>
+        </div>
+        {range && (
+          <button
+            onClick={() => {
+              setPreview(null);
+              setError("");
+              pending.current?.abort();
+              setPendingEnd(null);
+              onChange(null);
+            }}
+          >
+            最新に戻る
+          </button>
+        )}
       </div>
-    </section>
+    </details>
   );
 }

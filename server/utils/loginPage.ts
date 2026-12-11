@@ -1,160 +1,36 @@
-// Render the login form before the dashboard starts or a session exists.
+// This standalone page can render before the dashboard and its data requests start.
 export function loginPage(invalid = false) {
+  const routes = ["#69baa7", "#6794ad", "#adc49c"]
+    .map((color, i) => {
+      const start = 40 + i * 40;
+      const y = 8 + i * 26;
+      const stops = [0, 1, 2, 3]
+        .map((n) => `<circle cx="${start + 16 + n * 84}" cy="${y}" r="5" />`)
+        .join("");
+      return `<g stroke="${color}" stroke-width="2" fill="#15323a"><path d="M${start} ${y}h500" />${stops}</g>`;
+    })
+    .join("");
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/logo192.png">
 <title>ログイン | Theia</title><style>
-:root {
-  color-scheme:light;
-  --canvas:#f6f8fc;
-  --surface:white;
-  --ink:#15263b;
-  --secondary:#485d76;
-  --line:#c6d3e1;
-  --error:#a33020
-}
-@media(prefers-color-scheme:dark) {
-  :root {
-    color-scheme:dark;
-    --canvas:#101114;
-    --surface:#191b20;
-    --ink:#f2f4f7;
-    --secondary:#c1c7cf;
-    --line:#515860;
-    --error:#ffb5ab
-  }
-}
-* {
-  box-sizing:border-box
-}
-body {
-  margin:0;
-  background:var(--canvas);
-  color:var(--ink);
-  font:16px Inter,system-ui,sans-serif
-}
-main {
-  min-height:100svh;
-  padding:20px;
-  display:grid;
-  grid-template-columns:48% 1fr
-}
-section {
-  width:min(344px,90%);
-  margin:32px auto
-}
-small,label {
-  color:var(--secondary)
-}
-small {
-  font-size:13px
-}
-header strong,h1 {
-  display:block;
-  font-size:30px;
-  font-weight:600;
-  margin:0
-}
-form {
-  display:grid;
-  gap:16px;
-  margin-top:80px
-}
-h1 {
-  margin-bottom:14px
-}
-label {
-  display:grid;
-  gap:8px;
-  font-size:14px
-}
-input,button {
-  width:100%;
-  height:48px;
-  border-radius:9px;
-  font:inherit
-}
-input {
-  padding:0 12px;
-  background:var(--surface);
-  color:var(--ink);
-  border:1px solid var(--line)
-}
-button {
-  margin-top:4px;
-  background:#0072ce;
-  border:0;
-  color:white;
-  font-weight:600;
-  cursor:pointer
-}
-:focus-visible {
-  outline:3px solid #369eef;
-  outline-offset:3px
-}
-[role=alert] {
-  margin:0;
-  color:var(--error)
-}
-aside {
-  position:relative;
-  overflow:hidden;
-  border-radius:18px;
-  padding:40px;
-  color:white;
-  background:linear-gradient(160deg,#04388f,#008afc)
-}
-aside strong {
-  font-size:32px
-}
-aside p {
-  font-size:20px;
-  margin:6px 0 20px
-}
-aside img {
-  position:absolute;
-  left:max(29%,205px);
-  top:19%;
-  width:125%;
-  border-radius:14px;
-  transform:rotate(13deg)
-}
-@media(max-width:720px) {
-  main {
-    display:flex;
-    flex-direction:column
-  }
-  section {
-    width:100%;
-    margin:10px 0 32px;
-    padding:0 8px
-  }
-  form {
-    margin-top:50px
-  }
-  aside {
-    min-height:170px;
-    padding:16px
-  }
-  aside strong {
-    font-size:21px
-  }
-  aside p {
-    font-size:13px
-  }
-  aside img {
-    left:max(45%,149px);
-    top:48px;
-    width:87%;
-    transform:rotate(10deg);
-    border-radius:7px
-  }
-}
-</style></head><body><main><section><header><small>TrainLCD</small><strong>Theia</strong></header>
-<form action="/login" method="post"><h1>ログイン</h1>
+*{box-sizing:border-box}body{margin:0;background:#0b191d;color:#e6edf7;font:16px system-ui,sans-serif;color-scheme:dark}
+main{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:45% 1fr}
+.brand{background:#15323a;position:relative;overflow:hidden;padding:clamp(32px,5vw,80px) 7%}
+.brand small{color:#afd6d0;font-size:14px;font-weight:700}.brand strong{display:block;font-size:clamp(52px,6vw,84px);line-height:1.2}
+svg{position:absolute;top:53%;left:0;width:100%;height:68px}
+section{display:grid;place-items:center;padding:32px}form{width:min(100%,326px);display:grid;gap:16px}
+h1{font-size:27px;margin:0}label{display:grid;gap:6px;font-size:14px;font-weight:700}
+input,button{width:100%;height:48px;border-radius:7px;font:inherit;font-size:16px}
+input{background:#12212a;color:#fff;border:1px solid #526777;padding:0 12px}
+button{background:#8ce4c0;border:0;color:#112329;font-weight:700;cursor:pointer}
+:focus-visible{outline:3px solid #a1f4da;outline-offset:3px}p{margin:0;color:#ffb6ac;font-size:14px}
+@media(max-width:650px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.brand{height:clamp(150px,30svh,215px);padding:16px 30px}.brand strong{font-size:38px}section{align-items:start;padding:clamp(32px,8svh,58px) 24px}.brand svg{top:47%}}
+</style></head><body><main><header class="brand"><small>TrainLCD</small><strong>Theia</strong>
+<svg aria-hidden="true" viewBox="0 0 450 68" preserveAspectRatio="xMinYMid slice">${routes}</svg></header>
+<section><form action="/login" method="post"><h1>ログイン</h1>
 <label>ユーザー名<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
 <label>パスワード<input type="password" name="password" autocomplete="current-password" required></label>
 ${invalid ? '<p role="alert">ユーザー名またはパスワードが違います。</p>' : ""}
-<button type="submit">ログイン</button></form></section>
-<aside><strong>Theia</strong><p>端末の観測と診断</p><picture><source media="(prefers-color-scheme: dark)" srcset="/login-map-dark.png"><img src="/login-map-light.png" alt=""></picture></aside></main></body></html>`;
+<button type="submit">ログイン</button></form></section></main></body></html>`;
 }

@@ -13,7 +13,7 @@ import { LiveStatusBar } from "#/components/LiveStatusBar";
 import { MagneticView } from "#/components/MagneticView";
 import { MapView } from "#/components/MapView";
 import { NetworkView } from "#/components/NetworkView";
-import { screens, TabNav } from "#/components/TabNav";
+import { TabNav } from "#/components/TabNav";
 import { buildLineViews, buildMapData, computeKpi, deriveTrain, formatAlerts } from "#/derive";
 import type { Filter, View } from "#/types";
 import { summarizeTriage, useAlertTriage } from "#/useAlertTriage";
@@ -98,14 +98,13 @@ function Home() {
         style={{
           display: "flex",
           flexDirection: "column",
-          background: "var(--canvas)",
-          color: "var(--ink)",
+          background: "#080b12",
+          color: "#e6edf7",
           overflow: "hidden",
           position: "relative",
         }}
       >
         <Header
-          title={screens.find(([id]) => id === view)![1]}
           historical={!!range}
           kpis={{
             running: kpi.running,
@@ -130,7 +129,6 @@ function Home() {
         <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
           {view === "network" && (
             <NetworkView
-              onNavigate={setView}
               range={range}
               linesView={linesView}
               sel={sel}
