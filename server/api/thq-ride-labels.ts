@@ -17,8 +17,9 @@ export default defineHandler(async (event) => {
   if (event.req.method === "POST") {
     const writer = process.env.THQ_EVENTS_AUTH_TOKEN;
     if (!writer) return new Response(null, { status: 503 });
+    const site = event.req.headers.get("sec-fetch-site");
     if (
-      event.req.headers.get("origin") !== event.url.origin ||
+      (site ? site !== "same-origin" : event.req.headers.get("origin") !== event.url.origin) ||
       event.req.headers.get("content-type") !== "application/json"
     )
       return new Response(null, { status: 403 });
@@ -40,6 +41,7 @@ export default defineHandler(async (event) => {
   } else if (event.req.method !== "GET") return new Response(null, { status: 405 });
   const upstream = await fetch(THQ_GRAPHQL_URL, {
     method: "POST",
+    redirect: "error",
     headers,
     body: JSON.stringify({ query, variables }),
     signal: AbortSignal.timeout(15000),
@@ -47,5 +49,10 @@ export default defineHandler(async (event) => {
   if (!upstream.ok) return new Response(null, { status: 502 });
   const { data, errors } = await upstream.json();
   if (errors?.length) return new Response(null, { status: 409 });
+  if (event.req.method === "GET") {
+    if (!Array.isArray(data?.rideLabels)) return new Response(null, { status: 502 });
+    return { rideLabels: data.rideLabels, canEdit: Boolean(process.env.THQ_EVENTS_AUTH_TOKEN) };
+  }
+  if (data?.editRideLabel !== true) return new Response(null, { status: 502 });
   return data;
 });

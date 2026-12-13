@@ -37,3 +37,14 @@ it("writes only a single visit with its observed revision and both server creden
     revision: 1,
   });
 });
+
+it("allows read-only history without exposing a write credential", async () => {
+  vi.stubEnv("THQ_EVENTS_AUTH_TOKEN", "");
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ data: { rideLabels: [] } }));
+  vi.stubGlobal("fetch", fetcher);
+  const url = "http://localhost/api/thq-ride-labels?sessionId=ride";
+  expect(await handler(mockEvent(url))).toEqual({ rideLabels: [], canEdit: false });
+  expect(fetcher.mock.calls[0][1].headers).not.toHaveProperty("X-THQ-Events-Token");
+  expect(((await handler(mockEvent(url, { method: "POST" }))) as Response).status).toBe(503);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});

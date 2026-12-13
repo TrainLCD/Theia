@@ -66,6 +66,7 @@ jobs:
           AUTH_USERNAME: ${{ secrets.AUTH_USERNAME }}
           AUTH_PASSWORD: ${{ secrets.AUTH_PASSWORD }}
           THQ_OBSERVER_TOKEN: ${{ secrets.THQ_OBSERVER_TOKEN || secrets.THQ_OBSERVER_AUTH_TOKEN }}
+          THQ_EVENTS_AUTH_TOKEN: ${{ secrets.THQ_EVENTS_AUTH_TOKEN }}
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           set -eu
@@ -78,7 +79,7 @@ jobs:
           trap 'rm -f "$secrets_file"' EXIT
           node --input-type=module - "$secrets_file" <<'JS'
           import { writeFileSync } from "node:fs";
-          const keys = ["AUTH_USERNAME", "AUTH_PASSWORD", "THQ_OBSERVER_TOKEN", "TYPESAFE_API_KEY"];
+          const keys = ["AUTH_USERNAME", "AUTH_PASSWORD", "THQ_OBSERVER_TOKEN", "THQ_EVENTS_AUTH_TOKEN", "TYPESAFE_API_KEY"];
           const values = keys.filter(key => process.env[key]).map(key => [key, process.env[key]]);
           writeFileSync(process.argv[2], JSON.stringify(Object.fromEntries(values)));
           JS

@@ -12,6 +12,7 @@ export class Theia extends Container {
       "AUTH_USERNAME",
       "AUTH_PASSWORD",
       "THQ_OBSERVER_TOKEN",
+      "THQ_EVENTS_AUTH_TOKEN",
       "THQ_WS_URL",
       "THQ_GRAPHQL_URL",
       "THQ_SUBSCRIBE_DEVICE",
