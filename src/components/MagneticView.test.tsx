@@ -124,3 +124,43 @@ it.each([
   for (const label of expected) expect(summary.getByText(label.replaceAll("　", " "))).toBeTruthy();
   expect(summary.queryAllByText("観測記録はありません。")).toHaveLength(missing);
 });
+
+it("停車を除外すると同じ乗車の検出率を再集計する", async () => {
+  let excluded = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      if (url.includes("thq-ride-labels")) {
+        if (init.method === "POST") {
+          excluded = true;
+          return Response.json({ editRideLabel: true });
+        }
+        return Response.json({
+          canEdit: true,
+          rideLabels: [
+            {
+              labelId: "label/1",
+              visitId: "visit/1",
+              stationId: 1,
+              timestamp: 1000,
+              kind: "actual_arrival",
+              cancelled: false,
+              excluded,
+              visitRevision: Number(excluded),
+            },
+          ],
+        });
+      }
+      if (url.includes("thq-ride-history"))
+        return Response.json({ settings: [], decisions: [], pressure: [] });
+      return Response.json({ summary: excluded ? { ...summary, targetArrivals: 4 } : summary });
+    }),
+  );
+  render(<MagneticView />);
+  fireEvent.change(screen.getByLabelText("乗車セッション ID"), { target: { value: "ride" } });
+  fireEvent.click(screen.getByRole("button", { name: "集計する" }));
+  await screen.findByText("80.0%（4 / 5 駅）");
+  fireEvent.click(await screen.findByRole("button", { name: "この停車を採点から除外" }));
+  await screen.findByText("100.0%（4 / 4 駅）");
+  await screen.findByRole("button", { name: "この停車を採点に戻す" });
+});

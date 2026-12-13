@@ -12,7 +12,7 @@ type Label = {
   visitRevision: number;
 };
 
-export function RideLabels({ sessionId }: { sessionId: string }) {
+export function RideLabels({ sessionId, onEdited }: { sessionId: string; onEdited?: () => void }) {
   const [labels, setLabels] = useState<Label[]>([]);
   const [error, setError] = useState("");
   const [canEdit, setCanEdit] = useState(false);
@@ -55,6 +55,7 @@ export function RideLabels({ sessionId }: { sessionId: string }) {
         }),
       });
       if (!response.ok) throw Error();
+      onEdited?.();
     } catch {
       setError("採点対象を変更できませんでした");
     } finally {

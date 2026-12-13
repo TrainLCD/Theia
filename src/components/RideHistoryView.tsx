@@ -142,9 +142,11 @@ function Decision({ row }: { row: ArrivalDecision }) {
 
 export function RideHistoryView({
   sessionId,
+  onLabelsEdited,
   range,
 }: {
   sessionId: string;
+  onLabelsEdited?: () => void;
   range?: ObservationRange | null;
 }) {
   const ready = useContext(RangeReadyContext);
@@ -190,7 +192,7 @@ export function RideHistoryView({
   return (
     <section className="min-w-0 rounded-lg border border-[#22324f] p-4">
       <h3 className="font-semibold">乗車の観測・判定履歴</h3>
-      <RideLabels key={sessionId} sessionId={sessionId} />
+      <RideLabels key={sessionId} sessionId={sessionId} onEdited={onLabelsEdited} />
       <p className="mb-3 text-xs text-[#aebdd2]">
         直近100件の履歴から表示。センサー時刻は端末起動からの経過時間。— は記録なし。
       </p>
