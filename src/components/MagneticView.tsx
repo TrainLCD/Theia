@@ -7,6 +7,7 @@ import { useViewSetting } from "../useViewSetting";
 export function MagneticView({ range = null }: { range?: ObservationRange | null }) {
   const [sessionIds, setSessionIds] = useViewSetting<string[]>("magnetic.sessionIds", []);
   const [submission, setSubmission] = useState(0);
+  const [labelRevision, setLabelRevision] = useState(0);
   const [draft, setDraft] = useState(() => sessionIds.join(", "));
   const [result, setResult] = useState<StopComparisonResult | null>(null);
 
@@ -29,7 +30,7 @@ export function MagneticView({ range = null }: { range?: ObservationRange | null
     }
     if (!range) void load();
     return () => controller.abort();
-  }, [sessionIds, range]);
+  }, [sessionIds, range, labelRevision]);
 
   return (
     <section className="absolute inset-0 overflow-auto px-[18px] py-4 text-sm">
@@ -88,6 +89,10 @@ export function MagneticView({ range = null }: { range?: ObservationRange | null
             key={`${sessionIds[0]}:${submission}`}
             range={range}
             sessionId={sessionIds[0]}
+            onLabelsEdited={() => {
+              setResult(null);
+              setLabelRevision((n) => n + 1);
+            }}
           />
         ) : (
           <p className="text-xs text-[#aebdd2]">
