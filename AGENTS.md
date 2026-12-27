@@ -28,7 +28,7 @@ Local-Agent-Review: PASS <head SHA> <base branch> by <agent name>
 ```
 
 <!-- startsida:begin -->
-<!-- startsida:sha256 e37166d229bea1111f899fc9d17a409bc707c06149a8c814144c39718aa77ffa -->
+<!-- startsida:sha256 d3840a8283eae0b8833285c560a0d8c197450ccb016e5ece8efb42f117db08dc -->
 
 ## TrainLCD 共通の調査方針
 
@@ -42,5 +42,9 @@ Local-Agent-Review: PASS <head SHA> <base branch> by <agent name>
 - 変更・維持する動作と、正常時・境界・欠損・失敗時の検証方法
 
 検索結果だけで機能の有無を決めません。前提が不明な場合や崩れた場合は、依存する提案・起票・実装を止めて再調査します。
+
+## Issue と PR の担当者
+
+Issue や PR の Assignee は、利用者や対象リポジトリから別の指定がない限り、`@TinyKitten` とします。
 
 <!-- startsida:end -->
