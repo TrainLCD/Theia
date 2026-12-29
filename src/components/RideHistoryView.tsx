@@ -21,6 +21,7 @@ const reasons: Record<string, string> = {
   ROUTE_CHANGED: "経路変更",
   MANUAL_CORRECTION: "手動補正",
   FRESH_LOCATION: "新しい測位あり",
+  AMBIGUOUS_STOP: "停車駅を特定できず",
 };
 function value(v: string | number | boolean | null | undefined, unit = "") {
   if (v == null) return "—";

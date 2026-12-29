@@ -125,6 +125,32 @@ it.each([
   expect(summary.queryAllByText("観測記録はありません。")).toHaveLength(missing);
 });
 
+it("停車駅を特定できない保留を理由の欠損や未対応の理由と区別する", async () => {
+  const decisions = ["AMBIGUOUS_STOP", null, "NEW_REASON"].map((holdReason, index) => ({
+    eventId: String(index),
+    occurredAt: "2026-01-01T00:00:00Z",
+    outcome: "ARRIVAL_HELD",
+    holdReason,
+  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(
+        url.includes("thq-ride-labels")
+          ? { rideLabels: [], canEdit: false }
+          : { settings: [], pressure: [], decisions },
+      ),
+    ),
+  );
+  render(<RideHistoryView sessionId="ride" />);
+  const reasons = await screen.findAllByText("保留理由");
+  expect(reasons.map((label) => label.nextElementSibling?.textContent)).toEqual([
+    "停車駅を特定できず",
+    "—",
+    "NEW_REASON",
+  ]);
+});
+
 it("停車を除外すると同じ乗車の検出率を再集計する", async () => {
   let excluded = false;
   vi.stubGlobal(
